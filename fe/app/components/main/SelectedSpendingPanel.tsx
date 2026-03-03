@@ -25,7 +25,7 @@ function gapLabel(gap: number): string {
   }
 
   if (gap < 0) {
-    return `평균 대비 ${formatWon(Math.abs(gap))} 절약`;
+    return `평균 대비 ${formatWon(Math.abs(gap))} 낮게 결제`;
   }
 
   return "평균과 동일한 가격";
@@ -145,13 +145,13 @@ export default function SelectedSpendingPanel({
           </p>
         </div>
         <div className="rounded-[10px] border border-[#edf1f6] px-3 py-2.5">
-          <p className="text-[11px] text-[#7a879b]">절약 기회 순위</p>
+          <p className="text-[11px] text-[#7a879b]">과소비 순위</p>
           <p className="mt-1 text-[13px] font-semibold text-[#1f2839]">
             {savingRankLabel}
           </p>
         </div>
         <div className="rounded-[10px] border border-[#edf1f6] px-3 py-2.5">
-          <p className="text-[11px] text-[#7a879b]">카테고리 평균 절약 기회</p>
+          <p className="text-[11px] text-[#7a879b]">카테고리 평균 초과액</p>
           <p className="mt-1 text-[13px] font-semibold text-[#1f2839]">
             {formatWon(categoryAverageSaving)}
           </p>

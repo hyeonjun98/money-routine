@@ -9,12 +9,6 @@ import {
   ListChecks,
   WalletCards,
 } from "lucide-react";
-import {
-  siClaude,
-  siNetflix,
-  siOpenaigym,
-  type SimpleIcon,
-} from "simple-icons";
 import { fetchMainPageData } from "@/app/lib/mockApi";
 import type { DashboardData } from "@/app/types/finance";
 import LoadingSkeleton from "./LoadingSkeleton";
@@ -33,9 +27,9 @@ import {
 type SidebarItemId =
   | "overview"
   | "insights"
-  | "subscriptions"
-  | "routine"
-  | "watchlist";
+  | "diagnosis"
+  | "autopsy"
+  | "chatbot";
 
 interface SidebarItem {
   actionLabel: string;
@@ -47,33 +41,33 @@ interface SidebarItem {
 const SIDEBAR_ITEMS: SidebarItem[] = [
   {
     actionLabel: "요약 보기",
-    description: "이번 달 카드·구독 흐름을 빠르게 확인합니다.",
+    description: "이번 달 소비 흐름을 빠르게 확인합니다.",
     id: "overview",
     label: "개요",
   },
   {
-    actionLabel: "리포트 보기",
-    description: "AI가 포착한 소비 패턴과 절약 힌트를 확인합니다.",
+    actionLabel: "패턴 보기",
+    description: "AI가 포착한 소비 패턴과 이상 징후를 확인합니다.",
     id: "insights",
     label: "인사이트",
   },
   {
-    actionLabel: "구독 점검",
-    description: "누수 가능성이 있는 구독 상품을 우선 정리합니다.",
-    id: "subscriptions",
-    label: "구독",
+    actionLabel: "진단 보기",
+    description: "누적 소비 데이터 기반 소비 체질 유형을 진단합니다.",
+    id: "diagnosis",
+    label: "체질",
   },
   {
-    actionLabel: "루틴 확인",
-    description: "해지 알림과 자동 절약 챌린지를 체크합니다.",
-    id: "routine",
-    label: "루틴",
+    actionLabel: "부검 보기",
+    description: "이번 달 소비를 포렌식 스타일로 분석합니다.",
+    id: "autopsy",
+    label: "부검",
   },
   {
-    actionLabel: "목록 보기",
-    description: "목표 가격 도달 전후로 워치리스트를 추적합니다.",
-    id: "watchlist",
-    label: "워치",
+    actionLabel: "상담 시작",
+    description: "AI 챗봇에게 내 소비에 대해 질문합니다.",
+    id: "chatbot",
+    label: "AI상담",
   },
 ];
 
@@ -81,60 +75,6 @@ const SIDEBAR_RAIL_WIDTH = 68;
 const SIDEBAR_PANEL_WIDTH = 300;
 const HOVER_SELECT_DELAY_MS = 220;
 
-type PersonalizedSubscriptionService = "netflix" | "gpt-pro" | "claude-pro";
-
-interface PersonalizedSubscription {
-  cancelAt: string;
-  id: string;
-  monthlyPrice: number;
-  paymentMethod: string;
-  planLabel: string;
-  registeredAt: string;
-  service: PersonalizedSubscriptionService;
-  serviceLabel: string;
-}
-
-const PERSONALIZED_SUBSCRIPTIONS: PersonalizedSubscription[] = [
-  {
-    cancelAt: "2026.03.02",
-    id: "sub-netflix",
-    monthlyPrice: 17000,
-    paymentMethod: "신한 Deep Dream",
-    planLabel: "프리미엄 4K",
-    registeredAt: "2025.11.02",
-    service: "netflix",
-    serviceLabel: "Netflix",
-  },
-  {
-    cancelAt: "2026.03.11",
-    id: "sub-gpt-pro",
-    monthlyPrice: 29000,
-    paymentMethod: "KB My WE:SH",
-    planLabel: "ChatGPT Pro",
-    registeredAt: "2025.12.11",
-    service: "gpt-pro",
-    serviceLabel: "GPT Pro",
-  },
-  {
-    cancelAt: "2026.03.17",
-    id: "sub-claude-pro",
-    monthlyPrice: 30000,
-    paymentMethod: "현대 ZERO",
-    planLabel: "Claude Pro",
-    registeredAt: "2026.01.17",
-    service: "claude-pro",
-    serviceLabel: "Claude",
-  },
-];
-
-const SUBSCRIPTION_SERVICE_ICONS: Record<
-  PersonalizedSubscriptionService,
-  SimpleIcon
-> = {
-  "claude-pro": siClaude,
-  "gpt-pro": siOpenaigym,
-  netflix: siNetflix,
-};
 
 function SidebarIcon({ id }: { id: SidebarItemId }) {
   const iconClassName = "h-4 w-4 text-[#3a4660]";
@@ -147,36 +87,15 @@ function SidebarIcon({ id }: { id: SidebarItemId }) {
     return <ChartNoAxesCombined className={iconClassName} strokeWidth={1.8} />;
   }
 
-  if (id === "subscriptions") {
+  if (id === "diagnosis") {
     return <WalletCards className={iconClassName} strokeWidth={1.8} />;
   }
 
-  if (id === "routine") {
+  if (id === "autopsy") {
     return <BellRing className={iconClassName} strokeWidth={1.8} />;
   }
 
   return <ListChecks className={iconClassName} strokeWidth={1.8} />;
-}
-
-function SubscriptionServiceIcon({
-  service,
-}: {
-  service: PersonalizedSubscriptionService;
-}) {
-  const icon = SUBSCRIPTION_SERVICE_ICONS[service];
-  return (
-    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f5f7fb]">
-      <svg
-        aria-hidden="true"
-        className="h-4 w-4"
-        style={{ color: `#${icon.hex}` }}
-        viewBox="0 0 24 24"
-      >
-        <path d={icon.path} fill="currentColor" />
-      </svg>
-      <span className="sr-only">{icon.title}</span>
-    </span>
-  );
 }
 
 export default function MainPage() {
@@ -303,17 +222,6 @@ export default function MainPage() {
     setSelectedSpendingId(spendingId);
   };
 
-  const challengeExpectedSaving = useMemo(() => {
-    if (!data) {
-      return 0;
-    }
-
-    return data.challenges.reduce(
-      (sum, challenge) => sum + challenge.expectedSaving,
-      0,
-    );
-  }, [data]);
-
   const generatedAtLabel = useMemo(() => {
     if (!data) {
       return "";
@@ -354,15 +262,6 @@ export default function MainPage() {
       SIDEBAR_ITEMS[0]
     );
   }, [activeSidebarItemId]);
-
-  const personalizedSubscriptionTotalLabel = useMemo(() => {
-    const total = PERSONALIZED_SUBSCRIPTIONS.reduce(
-      (sum, subscription) => sum + subscription.monthlyPrice,
-      0,
-    );
-
-    return `₩${new Intl.NumberFormat("ko-KR").format(total)}/월`;
-  }, []);
 
   return (
     <div className="flex min-h-screen bg-white">
@@ -448,64 +347,7 @@ export default function MainPage() {
 
             <hr className="mx-3 mb-3 border-0 border-t border-[#e5ebf4]" />
 
-            {activeSidebarItemId === "subscriptions" ? (
-              <>
-                <div className="px-3">
-                  <div className="rounded-xl border border-[#e5ebf4] bg-[#f8faff] p-3">
-                    <p className="text-[11px] text-[#6e7b90]">
-                      이번 달 예상 구독 결제
-                    </p>
-                    <p className="mt-1 text-[18px] font-semibold text-[#1f2839]">
-                      {personalizedSubscriptionTotalLabel}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#8a94a7]">
-                      {PERSONALIZED_SUBSCRIPTIONS.length}개 서비스 자동 결제 예정
-                    </p>
-                  </div>
-                </div>
-
-                <div className="soft-scroll mt-3 flex-1 overflow-y-auto px-3 pb-3">
-                  <div className="space-y-2">
-                    {PERSONALIZED_SUBSCRIPTIONS.map((subscription) => (
-                      <article
-                        className="rounded-xl border border-[#e5ebf4] bg-white p-3"
-                        key={subscription.id}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <SubscriptionServiceIcon
-                              service={subscription.service}
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate text-[12px] font-semibold text-[#1f2839]">
-                                {subscription.serviceLabel}
-                              </p>
-                              <p className="truncate text-[11px] text-[#7b879b]">
-                                {subscription.planLabel}
-                              </p>
-                            </div>
-                          </div>
-                          <p className="shrink-0 text-[12px] font-semibold text-[#1f2839]">
-                            ₩{new Intl.NumberFormat("ko-KR").format(subscription.monthlyPrice)}
-                          </p>
-                        </div>
-
-                        <dl className="mt-2 grid grid-cols-[42px_1fr] gap-x-2 gap-y-1 text-[11px]">
-                          <dt className="text-[#8a94a7]">등록일</dt>
-                          <dd className="text-[#4f5d78]">{subscription.registeredAt}</dd>
-                          <dt className="text-[#8a94a7]">해지일</dt>
-                          <dd className="text-[#4f5d78]">{subscription.cancelAt}</dd>
-                        </dl>
-
-                        <p className="mt-2 rounded-md bg-[#f7f9fc] px-2 py-1 text-[10px] text-[#6e7b90]">
-                          결제수단 {subscription.paymentMethod}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              </>
-            ) : (
+            {(
               <div className="px-3 pb-3">
                 <div className="rounded-xl border border-[#e5ebf4] bg-[#f8faff] p-3">
                   <p className="text-[12px] font-semibold text-[#1f2839]">
@@ -576,7 +418,7 @@ export default function MainPage() {
         </div>
       </aside>
 
-      {data ? <MobileSavingBar potentialSavings={data.summary.potentialSavings} /> : null}
+      {data ? <MobileSavingBar totalSpent={data.summary.totalSpent} /> : null}
     </div>
   );
 }

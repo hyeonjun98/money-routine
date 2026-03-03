@@ -391,11 +391,11 @@ export default function SpendingAnalysisSection({
               이번 달 소비 분석
             </h2>
             <p className="mt-1 text-[12px] text-[#6f7b90]">
-              GPT 평균가와 실제 결제를 비교해 건별 절약 포인트를 계산합니다.
+              카테고리 평균가와 실제 결제를 비교해 소비 패턴을 분석합니다.
             </p>
           </div>
           <p className="rounded-full bg-[#edf2ff] px-3 py-1 text-[12px] font-semibold text-[#3554b8]">
-            선택 카테고리 절약 가능 {formatWon(filteredSavingTotal)}
+            선택 카테고리 평균 초과 {formatWon(filteredSavingTotal)}
           </p>
         </div>
 
@@ -497,8 +497,8 @@ export default function SpendingAnalysisSection({
                 <th className="py-3 pr-3 font-medium">결제처</th>
                 <th className="py-3 pr-3 font-medium">카테고리</th>
                 <th className="py-3 pr-3 font-medium">결제 금액</th>
-                <th className="py-3 pr-3 font-medium">GPT 평균가</th>
-                <th className="py-3 pr-3 font-medium">절약 가능</th>
+                <th className="py-3 pr-3 font-medium">카테고리 평균</th>
+                <th className="py-3 pr-3 font-medium">평균 대비</th>
                 <th className="py-3 font-medium">결제수단</th>
               </tr>
             </thead>
@@ -565,7 +565,7 @@ export default function SpendingAnalysisSection({
           </table>
 
           <p className="pt-3 text-[11px] text-[#8893a6]">
-            평균가는 동일/유사 상품 30일 가격분포를 기반으로 추정된 목업 데이터입니다.
+            평균가는 동일 카테고리 거래 내역 기반으로 산출된 목업 데이터입니다.
           </p>
         </div>
       ) : (
@@ -734,7 +734,7 @@ export default function SpendingAnalysisSection({
                                                 }`}
                                               >
                                                 {saving > 0
-                                                  ? `절약 ${formatWon(saving)}`
+                                                  ? `+${formatWon(saving)}`
                                                   : "적정 구매"}
                                               </p>
                                             </div>
