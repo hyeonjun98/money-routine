@@ -23,22 +23,19 @@ summary는 명령형으로 간결하게 작성
 ```
 ### 🌳 Branch Strategy
 
-* **master**: 실제 라이브 서비스되고 있는 프로덕션 브랜치
-* **release**: 배포 전 QA 및 테스트를 진행하는 브랜치
-* **develop**: 다음 버전을 위한 개발 통합 브랜치
-* **develop-fe / develop-be**: FE/BE 각 파트별 코드 충돌 방지 및 중간 통합을 위한 브랜치
+* **main**: 실제 프로덕션에 배포되는 브랜치
+* **develop**: 전체 기능 통합 브랜치 (다음 배포 버전 준비)
+* **develop-fe** / **develop-be**: FE/BE 파트별 중간 통합 브랜치
 
 #### 📂 브랜치 계층 구조
 
 ```text
-master (Main)
-└── release (QA/Test)
-    └── develop (Integration)
-        ├── develop-fe (Frontend Integration)
-        │   └── fe/feature/login
-        └── develop-be (Backend Integration)
-            └── be/feature/login
-
+main (Production)
+└── develop (Integration)
+    ├── develop-fe (Frontend Integration)
+    │   └── fe/feature/login
+    └── develop-be (Backend Integration)
+        └── be/feature/login
 ```
 
 ---
