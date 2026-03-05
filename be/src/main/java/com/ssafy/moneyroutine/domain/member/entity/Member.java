@@ -1,10 +1,8 @@
 package com.ssafy.moneyroutine.domain.member.entity;
 
-import com.ssafy.moneyroutine.global.entity.BaseEntity;
+import com.ssafy.moneyroutine.global.utils.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -21,12 +19,12 @@ import lombok.NoArgsConstructor;
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Member extends BaseEntity {
+public class Member extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "member_id")
-    private Long memberId;
+    @Column(name = "id")
+    private Long id;
 
     @Column(name = "email", nullable = false, unique = true, length = 255)
     private String email;
@@ -39,6 +37,9 @@ public class Member extends BaseEntity {
 
     @Column(name = "profile_url", length = 2048)
     private String profileUrl;
+
+    @Column(name = "ssafy_user_key", length = 100)
+    private String ssafyUserKey;
 
     @Builder
     public Member(String email, String password, String nickname) {
@@ -53,5 +54,9 @@ public class Member extends BaseEntity {
         this.password = password;
         this.nickname = nickname;
         this.profileUrl = profileUrl;
+    }
+
+    public void updateSsafyUserKey(String ssafyUserKey) {
+        this.ssafyUserKey = ssafyUserKey;
     }
 }

@@ -88,7 +88,7 @@ public class AuthController {
     // 회원 탈퇴
     @DeleteMapping("/delete")
     public ResponseEntity<ApiResponse<Void>> deleteMember(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        memberService.deleteMember(userDetails.getMember().getMemberId());
+        memberService.deleteMember(userDetails.getMember().getId());
         return ResponseEntity.ok(ApiResponse.successWithoutData());
     }
 }
