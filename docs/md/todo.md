@@ -22,21 +22,17 @@
 
 ---
 
-## Phase 0: 기획 확정 (현재)
+## Phase 0: 기획 확정
 - [x] 주제 확정: 소비 프로파일러
 - [x] 핵심 기능 4개 확정
-- [ ] 기능별 상세 스펙 작성
-  - [ ] 소비 대시보드: 어떤 데이터를 어떤 차트로 보여줄지
-  - [ ] 소비 체질 진단: 어떤 패턴을 감지하고 어떤 유형이 있는지
-  - [ ] 소비 부검 리포트: 리포트 구성 항목, 포렌식 스타일 구체화
-  - [ ] AI 챗봇: 지원할 질문 유형, 참조 데이터 범위
-- [ ] 화면 흐름 정의 (페이지 목록 + 네비게이션)
-- [ ] SSAFY 금융망 API 매핑 (어떤 API를 어디서 쓰는지)
+- [x] 기능별 상세 스펙 작성 → `docs/md/spec.md`
+- [x] 화면 흐름 정의 → `docs/md/screen-flow.md`
+- [x] SSAFY 금융망 API 매핑 → `docs/md/api-mapping.md`
 - [ ] LLM 선정
 
-## Phase 1: 설계 (1~2일)
-- [ ] ERD / DB 스키마 설계
-- [ ] REST API 설계 (BE ↔ FE 엔드포인트)
+## Phase 1: 설계
+- [x] ERD / DB 스키마 설계 → `docs/md/erd.md`
+- [x] REST API 설계 → `docs/md/api-spec.md`
 - [ ] LLM 프롬프트 설계 (체질 진단 / 부검 리포트 / 챗봇)
 - [ ] Spring Boot 프로젝트 구조 설계
 
@@ -69,5 +65,14 @@
 
 ---
 
+## 산출물 목록
+| 문서 | 경로 | 상태 |
+|------|------|:--:|
+| 기능별 상세 스펙 | `docs/md/spec.md` | 완료 (리뷰 필요) |
+| 화면 흐름 | `docs/md/screen-flow.md` | 완료 (리뷰 필요) |
+| SSAFY API 매핑 | `docs/md/api-mapping.md` | 완료 (리뷰 필요) |
+| ERD | `docs/md/erd.md` | 완료 (리뷰 필요) |
+| REST API 설계 | `docs/md/api-spec.md` | 완료 (리뷰 필요) |
+
 ## 현재 진행 상태
-> Phase 0 진행 중 - 기획 확정 단계
+> Phase 0~1 문서 작성 완료. 리뷰 후 Phase 2(코드) 진행 예정.
