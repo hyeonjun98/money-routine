@@ -1,34 +1,32 @@
 package com.ssafy.moneyroutine.global.config;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
-/**
- * RestClient 설정
- * - FastAPI 직접 호출을 위한 RestClient 빈 생성
- * - Spring Boot 3.2+ RestClient 사용 (WebFlux 의존성 불필요)
- */
 @Slf4j
 @Configuration
 public class RestClientConfig {
 
-    private static final String FAST_API_URL = "http://fastapi:8000";
+    @Value("${ssafy.api.base-url}")
+    private String ssafyApiBaseUrl;
 
-    /**
-     * FastAPI 호출용 RestClient
-     */
-    @Bean
-    public RestClient fastApiRestClient() {
-        log.info("FastAPI RestClient 생성: baseUrl={}", FAST_API_URL);
+    @Value("${ssafy.api.key}")
+    private String ssafyApiKey;
+
+    @Bean(name = "ssafyRestClient")
+    public RestClient ssafyRestClient() {
+        log.info("SSAFY API RestClient 생성: baseUrl={}", ssafyApiBaseUrl);
 
         return RestClient.builder()
-                .baseUrl(FAST_API_URL)
+                .baseUrl(ssafyApiBaseUrl)
                 .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                .defaultHeader("apiKey", ssafyApiKey)
                 .build();
     }
 }
