@@ -137,13 +137,14 @@ public class SsafyApiClient {
     /**
      * 2.8.10 카드 결제 내역 조회
      */
-    public JsonNode getCardTransactions(String userKey, String cardNo,
+    public JsonNode getCardTransactions(String userKey, String cardNo, String cvc,
                                         String startDate, String endDate) {
         log.debug("SSAFY 카드 결제내역 조회: cardNo={}, {}~{}", cardNo, startDate, endDate);
 
         Map<String, Object> body = new HashMap<>();
         body.put("Header", headerBuilder.build("inquireCreditCardTransactionList", userKey));
         body.put("cardNo", cardNo);
+        body.put("cvc", cvc);
         body.put("startDate", startDate);
         body.put("endDate", endDate);
 

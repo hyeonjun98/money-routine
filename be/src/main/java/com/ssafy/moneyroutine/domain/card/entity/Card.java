@@ -40,6 +40,9 @@ public class Card extends BaseTimeEntity {
     @Column(name = "card_no", nullable = false, length = 50)
     private String cardNo; // SSAFY 카드번호
 
+    @Column(name = "cvc", length = 10)
+    private String cvc; // 카드보안코드 (결제내역 조회 시 필요)
+
     @Column(name = "card_name", length = 100)
     private String cardName;
 
@@ -56,10 +59,11 @@ public class Card extends BaseTimeEntity {
     private LocalDateTime lastSyncedAt;
 
     @Builder
-    public Card(Member member, String cardNo, String cardName, String cardIssuer,
+    public Card(Member member, String cardNo, String cvc, String cardName, String cardIssuer,
                 String withdrawalAccountNo, String cardExpiryDate) {
         this.member = member;
         this.cardNo = cardNo;
+        this.cvc = cvc;
         this.cardName = cardName;
         this.cardIssuer = cardIssuer;
         this.withdrawalAccountNo = withdrawalAccountNo;

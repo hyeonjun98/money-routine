@@ -3,6 +3,8 @@ package com.ssafy.moneyroutine.domain.transaction.repository;
 import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +21,59 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
            "AND FUNCTION('MONTH', t.transactionDate) = :month " +
            "ORDER BY t.transactionDate DESC, t.transactionTime DESC")
     List<Transaction> findByMemberIdAndYearMonth(
+        @Param("memberId") Long memberId,
+        @Param("year") int year,
+        @Param("month") int month);
+
+    @Query("SELECT t FROM Transaction t WHERE t.member.id = :memberId " +
+           "AND FUNCTION('YEAR', t.transactionDate) = :year " +
+           "AND FUNCTION('MONTH', t.transactionDate) = :month " +
+           "AND (:categoryId IS NULL OR t.categoryId = :categoryId) " +
+           "ORDER BY t.transactionDate DESC, t.transactionTime DESC")
+    Page<Transaction> findByMemberIdAndYearMonthAndCategory(
+        @Param("memberId") Long memberId,
+        @Param("year") int year,
+        @Param("month") int month,
+        @Param("categoryId") String categoryId,
+        Pageable pageable);
+
+    // 월별 합계 조회 (trends용)
+    @Query("SELECT FUNCTION('YEAR', t.transactionDate), FUNCTION('MONTH', t.transactionDate), " +
+           "SUM(t.amount), COUNT(t) " +
+           "FROM Transaction t " +
+           "WHERE t.member.id = :memberId " +
+           "AND t.transactionDate >= :startDate " +
+           "AND t.transactionDate <= :endDate " +
+           "GROUP BY FUNCTION('YEAR', t.transactionDate), FUNCTION('MONTH', t.transactionDate) " +
+           "ORDER BY FUNCTION('YEAR', t.transactionDate) ASC, FUNCTION('MONTH', t.transactionDate) ASC")
+    List<Object[]> findMonthlyTotals(
+        @Param("memberId") Long memberId,
+        @Param("startDate") LocalDate startDate,
+        @Param("endDate") LocalDate endDate);
+
+    // 일별 합계 조회 (calendar용)
+    @Query("SELECT t.transactionDate, SUM(t.amount), COUNT(t) " +
+           "FROM Transaction t " +
+           "WHERE t.member.id = :memberId " +
+           "AND FUNCTION('YEAR', t.transactionDate) = :year " +
+           "AND FUNCTION('MONTH', t.transactionDate) = :month " +
+           "GROUP BY t.transactionDate " +
+           "ORDER BY t.transactionDate ASC")
+    List<Object[]> findDailyTotals(
+        @Param("memberId") Long memberId,
+        @Param("year") int year,
+        @Param("month") int month);
+
+    // 시간대별 합계 조회
+    @Query("SELECT FUNCTION('HOUR', t.transactionTime), SUM(t.amount), COUNT(t) " +
+           "FROM Transaction t " +
+           "WHERE t.member.id = :memberId " +
+           "AND FUNCTION('YEAR', t.transactionDate) = :year " +
+           "AND FUNCTION('MONTH', t.transactionDate) = :month " +
+           "AND t.transactionTime IS NOT NULL " +
+           "GROUP BY FUNCTION('HOUR', t.transactionTime) " +
+           "ORDER BY FUNCTION('HOUR', t.transactionTime) ASC")
+    List<Object[]> findHourlyTotals(
         @Param("memberId") Long memberId,
         @Param("year") int year,
         @Param("month") int month);

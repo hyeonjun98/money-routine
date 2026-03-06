@@ -28,8 +28,12 @@ public class UserDetailsImpl implements UserDetails {
 		return member.getPassword();
 	}
 
-	public Member getMember() { // 엔티티를 꺼내 쓰는 메서드
+	public Member getMember() {
 		return member;
+	}
+
+	public Long getMemberId() {
+		return member.getId();
 	}
 
 
