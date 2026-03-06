@@ -3,8 +3,7 @@
 .claude/
 .env
 .env.example
-/docs/*
-/docs/**
+docs/md/
 
 # IDE
 .vscode/
