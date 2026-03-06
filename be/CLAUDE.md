@@ -16,18 +16,17 @@
 - Global Exception Handler: "중앙 집중식 예외 처리를 위해 @RestControllerAdvice를 사용하고, 커스텀 Exception 클래스를 정의해서 사용해."
 - 공통 응답 포맷: 우리 프로젝트에서 정한 ApiResonse(공통 응답 구조가 있어.) 이걸 지켜서 응답해줘야해
 - 우리 프로젝트에서 공통 Error처리 방식이 있어. GlobalException과 BusinessException을 활용해서 에러처리 해줘.
--
 
 # 4. 데이터베이스 및 기술 세부 지시
 - 만약에 현재 대화에서 Claude가 Entity를 정의하는 컨벤션 맥락을 기억하고있지 못하면 common_response.md나 Entity 코드 하나를 읽어 컨벤션을 이해한다.~~~~
 - JPA 생성자 규칙이야. 예시일 뿐 이부분에 대해서 필요한 점이 있다면 적용하고 보고해줘.
-- AllArgs 남발을 주의하기 위해 @Bilder를 생성자마다 적용하도록했어.
+- AllArgs 남발을 주의하기 위해 @Builder를 생성자마다 적용하도록했어.
 - Logging: "주요 로직의 시작과 끝, 특히 예외 발생 지점에는 Slf4j를 사용해 의미 있는 로그를 남겨줘."
 - Dirty Checking 활용해 도메인 메서드 설계해.
 - Swagger(SpringDoc) 적용: "모든 컨트롤러와 DTO에는 API 문서화를 위해 Swagger 어노테이션(@Tag, @Operation, @Schema)을 상세히 작성해."
 
 # 5. Context & Logging Rules
-- **로그 최소화**: 단순 확인용 로그는 생략하고, 비즈니스 로직의 ㅌ핵심 상태 변화에만 `log.debug()`를 사용한다.
+- **로그 최소화**: 단순 확인용 로그는 생략하고, 비즈니스 로직의 핵심 상태 변화에만 `log.debug()`를 사용한다.
 - **코드 압축**: 코드 리뷰 요청 시 변경되지 않은 클래스는 메서드 시그니처(이름, 파라미터)만 포함하여 컨텍스트를 절약한다.
 - **구조 리마인드**: 필요시 `tree` 명령 결과만 제공하여 전체 맥락을 유지한다.
 

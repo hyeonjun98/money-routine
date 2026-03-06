@@ -13,7 +13,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
+import com.ssafy.moneyroutine.global.auth.response.LoginResponseDto;
+import com.ssafy.moneyroutine.domain.member.entity.Member;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -86,8 +87,10 @@ public class DefaultAuthenticationFilter extends AbstractAuthenticationProcessin
 				.build();
 		response.setHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
-		// 응답 본문에 Access Token 추가
-		ApiResponse<Map<String, String>> successResponse = ApiResponse.success(Map.of("access_token", accessToken));
+		// 응답 본문에 Access Token + 사용자 정보 추가
+		Member member = userDetails.getMember();
+		LoginResponseDto loginResponse = new LoginResponseDto(accessToken, member.getId(), email, member.getNickname());
+		ApiResponse<LoginResponseDto> successResponse = ApiResponse.success(loginResponse);
 		objectMapper.writeValue(response.getWriter(), successResponse);
 	}
 

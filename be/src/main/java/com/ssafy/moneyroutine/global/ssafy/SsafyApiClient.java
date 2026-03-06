@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -46,6 +47,9 @@ public class SsafyApiClient {
             log.debug("SSAFY 사용자 계정 생성 완료: email={}, userKey={}", email, userKey);
             return userKey;
 
+        } catch (HttpClientErrorException e) {
+            log.warn("SSAFY 사용자 계정 생성 실패 (클라이언트 오류): email={}, status={}", email, e.getStatusCode());
+            throw new BusinessException(ErrorCode.SSAFY_INVALID_USER_ID);
         } catch (RestClientException e) {
             log.error("SSAFY 사용자 계정 생성 실패: email={}", email, e);
             throw new BusinessException(ErrorCode.EXTERNAL_SERVER_ERROR);
@@ -106,6 +110,83 @@ public class SsafyApiClient {
         body.put("transactionType", "A"); // A: 전체
 
         return post("/edu/demandDeposit/inquireTransactionHistoryList", body);
+    }
+
+    /**
+     * 2.4.2 계좌 상품 목록 조회 (accountTypeUniqueNo 획득용)
+     */
+    public JsonNode getAccountProductList() {
+        Map<String, Object> body = Map.of(
+            "Header", headerBuilder.build("inquireDemandDepositList")
+        );
+        return post("/edu/demandDeposit/inquireDemandDepositList", body);
+    }
+
+    /**
+     * 2.4.3 계좌 생성
+     */
+    public JsonNode createAccount(String userKey, String accountTypeUniqueNo) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", headerBuilder.build("createDemandDepositAccount", userKey));
+        body.put("accountTypeUniqueNo", accountTypeUniqueNo);
+        return post("/edu/demandDeposit/createDemandDepositAccount", body);
+    }
+
+    /**
+     * 2.4.9 계좌 입금
+     */
+    public JsonNode depositAccount(String userKey, String accountNo, long amount) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", headerBuilder.build("updateDemandDepositAccountDeposit", userKey));
+        body.put("accountNo", accountNo);
+        body.put("transactionBalance", String.valueOf(amount));
+        body.put("transactionSummary", "시딩 초기 입금");
+        return post("/edu/demandDeposit/updateDemandDepositAccountDeposit", body);
+    }
+
+    /**
+     * 2.8.5 카드 상품 목록 조회 (cardUniqueNo 획득용)
+     */
+    public JsonNode getCardProductList() {
+        Map<String, Object> body = Map.of(
+            "Header", headerBuilder.build("inquireCreditCardList")
+        );
+        return post("/edu/creditCard/inquireCreditCardList", body);
+    }
+
+    /**
+     * 2.8.6 카드 생성
+     */
+    public JsonNode createCard(String userKey, String cardUniqueNo, String accountNo) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", headerBuilder.build("createCreditCard", userKey));
+        body.put("cardUniqueNo", cardUniqueNo);
+        body.put("withdrawalAccountNo", accountNo);
+        body.put("withdrawalDate", "4"); // 목요일
+        return post("/edu/creditCard/createCreditCard", body);
+    }
+
+    /**
+     * 2.8.8 가맹점 목록 조회
+     */
+    public JsonNode getMerchantList() {
+        Map<String, Object> body = Map.of(
+            "Header", headerBuilder.build("inquireMerchantList")
+        );
+        return post("/edu/creditCard/inquireMerchantList", body);
+    }
+
+    /**
+     * 2.8.9 카드 결제
+     */
+    public JsonNode payCard(String userKey, String cardNo, String cvc, long merchantId, long amount) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", headerBuilder.build("createCreditCardTransaction", userKey));
+        body.put("cardNo", cardNo);
+        body.put("cvc", cvc);
+        body.put("merchantId", String.valueOf(merchantId));
+        body.put("paymentBalance", String.valueOf(amount));
+        return post("/edu/creditCard/createCreditCardTransaction", body);
     }
 
     /**

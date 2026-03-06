@@ -4,8 +4,11 @@ import com.ssafy.moneyroutine.domain.member.dto.response.MemberInfoResponseDto;
 import com.ssafy.moneyroutine.domain.member.entity.Member;
 import com.ssafy.moneyroutine.domain.member.mapper.MemberMapper;
 import com.ssafy.moneyroutine.domain.member.repository.MemberRepository;
+import com.ssafy.moneyroutine.global.auth.UserDetailsImpl;
+import com.ssafy.moneyroutine.global.auth.jwt.JwtUtil;
 import com.ssafy.moneyroutine.global.auth.request.SignupRequestDto;
 import com.ssafy.moneyroutine.global.auth.response.EmailCheckResponseDto;
+import com.ssafy.moneyroutine.global.auth.response.LoginResponseDto;
 import com.ssafy.moneyroutine.global.auth.response.NicknameCheckResponseDto;
 import com.ssafy.moneyroutine.global.auth.service.RefreshTokenService;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
@@ -28,10 +31,11 @@ public class MemberServiceImpl implements MemberService {
 	private final PasswordEncoder passwordEncoder;
 	private final RefreshTokenService refreshTokenService;
 	private final SsafyApiClient ssafyApiClient;
+	private final JwtUtil jwtUtil;
 
 	@Override
 	@Transactional
-	public void signup(SignupRequestDto signupDto) {
+	public LoginResponseDto signup(SignupRequestDto signupDto) {
 		// 1. 이메일, 닉네임 중복 검증
 		if (memberRepository.existsByEmail(signupDto.email())) {
 			throw new BusinessException(ErrorCode.DUPLICATED_USER);
@@ -52,8 +56,16 @@ public class MemberServiceImpl implements MemberService {
 			.nickname(signupDto.nickname())
 			.build();
 		member.updateSsafyUserKey(ssafyUserKey);
+		Member saved = memberRepository.save(member);
 
-		memberRepository.save(member);
+		// 4. 회원가입 완료 즉시 토큰 발급 (자동 로그인)
+		UserDetailsImpl userDetails = new UserDetailsImpl(saved);
+		String accessToken = jwtUtil.generateAccessToken(userDetails);
+		String refreshToken = jwtUtil.generateRefreshToken(userDetails);
+		refreshTokenService.saveRefreshToken(saved.getEmail(), refreshToken);
+
+		log.debug("회원가입 완료 및 자동 로그인 처리: email={}", saved.getEmail());
+		return new LoginResponseDto(accessToken, saved.getId(), saved.getEmail(), saved.getNickname());
 	}
 
 	@Override

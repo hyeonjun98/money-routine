@@ -6,6 +6,7 @@ import com.ssafy.moneyroutine.global.auth.request.RefreshTokenRequestDto;
 import com.ssafy.moneyroutine.global.auth.request.SignupRequestDto;
 import com.ssafy.moneyroutine.global.auth.response.AccessTokenResponseDto;
 import com.ssafy.moneyroutine.global.auth.response.EmailCheckResponseDto;
+import com.ssafy.moneyroutine.global.auth.response.LoginResponseDto;
 import com.ssafy.moneyroutine.global.auth.response.NicknameCheckResponseDto;
 import com.ssafy.moneyroutine.global.auth.service.AuthService;
 import com.ssafy.moneyroutine.global.common.ApiResponse;
@@ -65,10 +66,10 @@ public class AuthController {
 
     // 회원가입
     @PostMapping("/signup")
-    public ResponseEntity<ApiResponse<Void>> signup(@Valid @RequestBody SignupRequestDto request) {
-        memberService.signup(request);
+    public ResponseEntity<ApiResponse<LoginResponseDto>> signup(@Valid @RequestBody SignupRequestDto request) {
+        LoginResponseDto response = memberService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(ApiResponse.successWithoutData());
+            .body(ApiResponse.success(response));
     }
 
     // 이메일 중복 확인
