@@ -1,18 +1,16 @@
-﻿import type { CancellationAlert, SavingChallenge } from "@/app/types/finance";
-import { formatWon, getDDay } from "./helpers";
+import type { CancellationAlert } from "@/app/types/finance";
+import { getDDay } from "./helpers";
 
-interface RoutinePanelProps {
+interface PatternAlertPanelProps {
   alerts: CancellationAlert[];
-  challenges: SavingChallenge[];
 }
 
-export default function RoutinePanel({
+export default function PatternAlertPanel({
   alerts,
-  challenges,
-}: RoutinePanelProps) {
+}: PatternAlertPanelProps) {
   return (
     <article className="rounded-[14px] bg-white px-4 py-4 md:px-5">
-      <h3 className="text-[16px] font-semibold text-[#1f2839]">알림 & 절약 루틴</h3>
+      <h3 className="text-[16px] font-semibold text-[#1f2839]">소비 패턴 알림</h3>
 
       <hr className="mt-3 border-0 border-t border-[#edf1f6]" />
 
@@ -45,27 +43,6 @@ export default function RoutinePanel({
             ) : null}
           </div>
         ))}
-      </div>
-
-      <hr className="mt-3 border-0 border-t border-[#edf1f6]" />
-
-      <div className="mt-3 rounded-[10px] bg-[#f8faff] p-3">
-        <p className="text-[13px] font-semibold text-[#1f2839]">자동 절약 챌린지</p>
-
-        <ul className="mt-2 space-y-2">
-          {challenges.map((challenge) => (
-            <li
-              className="rounded-[10px] bg-white px-3 py-2 text-[11px] text-[#677287]"
-              key={challenge.id}
-            >
-              <p className="font-semibold text-[#202a3c]">{challenge.title}</p>
-              <p className="mt-0.5">{challenge.action}</p>
-              <p className="mt-1 font-semibold text-[#3554b8]">
-                예상 절약 {formatWon(challenge.expectedSaving)}
-              </p>
-            </li>
-          ))}
-        </ul>
       </div>
     </article>
   );

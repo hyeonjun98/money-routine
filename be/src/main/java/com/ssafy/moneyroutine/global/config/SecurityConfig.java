@@ -71,43 +71,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(authz -> authz
                 // 인증 없이 접근 가능
                 .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/public/**").permitAll()
-                .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/error").permitAll()
-
-                ////////////////// chat-test.html 테스트를 위한 접근제한 해제 /////////////
-               // .requestMatchers("/**/*.html").permitAll()
-               // .requestMatchers("/**/*.js").permitAll()
-               // .requestMatchers("/**/*.css").permitAll()
-               // .requestMatchers("/**/*.ico").permitAll()
-               // .requestMatchers("/**/*.png").permitAll()
-               // .requestMatchers("/**/*.jpg").permitAll()
-
 
                 // Swagger UI 접근 허용
                 .requestMatchers("/swagger", "/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/swagger-ui/index.html").permitAll()
-                .requestMatchers("/", "/error", "/favicon.ico", "/**/*.png", "/**/*.gif", "/**/*.svg", "/**/*.jpg", "/**/*.html", "/**/*.css", "/**/*.js").permitAll()
                 .requestMatchers("/swagger-resources/**").permitAll()
-                .requestMatchers("/webjars/**").permitAll()
-
-                // Static 파일 (테스트 페이지)
-                .requestMatchers("/", "/index.html", "/*.html", "/*.js", "/*.css").permitAll()
-                .requestMatchers("/webrtc-test.html").permitAll()
-
-                // OpenVidu API (테스트용, 운영 시 인증 필요로 변경 권장)
-                .requestMatchers("/api/v1/openvidu/**").permitAll()
-
-                // WebRTC 방 입장/퇴장 API (테스트용)
-                .requestMatchers("/api/v1/rooms/*/webrtc/**").permitAll()
-
-                // 기존 방 관련 API (테스트용)
-                .requestMatchers("/api/v1/rooms/**").permitAll()
-                .requestMatchers("/api/v1/contents/**").permitAll()
-
-                    // 로그인 회원가입
-                    .requestMatchers("/api/v1/members/login", "/api/v1/members/signup").permitAll()
-
 
                 // 나머지는 인증 필요
                 .anyRequest().authenticated()

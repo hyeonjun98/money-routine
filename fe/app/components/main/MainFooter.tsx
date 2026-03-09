@@ -6,7 +6,7 @@ export default function MainFooter() {
   return (
     <footer className="border-t border-[#e1e7f1] bg-[#fbfcff]">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-2 px-3 pb-20 pt-4 text-[11px] text-[#6f798b] md:flex-row md:items-center md:justify-between md:px-6 md:pb-6 xl:px-7">
-        <p>© {currentYear} 머니루틴. All rights reserved.</p>
+        <p>© {currentYear} 소비 프로파일러. All rights reserved.</p>
         <nav aria-label="푸터 링크">
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {FOOTER_LINKS.map((linkLabel) => (

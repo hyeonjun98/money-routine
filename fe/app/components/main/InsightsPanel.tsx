@@ -80,7 +80,7 @@ export default function InsightsPanel({
 
             {insight.expectedSaving > 0 ? (
               <p className="mt-1 text-[11px] font-semibold text-[#3554b8]">
-                개선 시 예상 절약 {formatWon(insight.expectedSaving)}
+                개선 시 예상 절감 {formatWon(insight.expectedSaving)}
               </p>
             ) : null}
           </li>

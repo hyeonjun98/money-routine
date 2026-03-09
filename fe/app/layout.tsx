@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Money Routine | 소비 분석 리포트",
+  title: "소비 프로파일러 | 소비 체질 진단 & 부검 리포트",
   description:
-    "SSAFY 금융 API(목업) 기반 소비 분석, 이상 소비 패턴 탐지, 구독 관리/해지 알림 대시보드",
+    "SSAFY 금융 API 기반 소비 체질 진단, 소비 부검 리포트, AI 소비 상담 챗봇 서비스",
   icons: {
     icon: "/MR_Logo.png",
     shortcut: "/MR_Logo.png",
@@ -19,7 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

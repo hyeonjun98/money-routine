@@ -59,6 +59,7 @@ public enum ErrorCode {
 
     // Conflict: 409
     DATA_ALREADY_EXISTS(HttpStatus.CONFLICT, "데이터가 이미 존재합니다."),
+    DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "이미 동일한 리소스가 존재합니다."),
 
     // Unsupported Media Type: 415
 
@@ -68,7 +69,15 @@ public enum ErrorCode {
     FILE_READ_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "파일을 읽어들이다 에러 발생"),
 
     // External Server Error(BAD_GATEWAY): 502
-    EXTERNAL_SERVER_ERROR(HttpStatus.BAD_GATEWAY, "서버 외부 에러입니다.");
+    EXTERNAL_SERVER_ERROR(HttpStatus.BAD_GATEWAY, "서버 외부 에러입니다."),
+
+    // SSAFY API Error: 502
+    SSAFY_API_ERROR(HttpStatus.BAD_GATEWAY, "SSAFY 금융망 API 호출에 실패했습니다."),
+
+    // Sync Error: 400
+    SSAFY_USER_KEY_NOT_FOUND(HttpStatus.BAD_REQUEST, "SSAFY userKey가 등록되지 않은 사용자입니다."),
+    SYNC_INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "동기화 날짜 범위가 유효하지 않습니다."),
+    SSAFY_INVALID_USER_ID(HttpStatus.BAD_REQUEST, "SSAFY 금융망에서 허용하지 않는 이메일 형식입니다. 올바른 이메일 주소(예: user@example.com)를 사용해주세요.");
 
     private final HttpStatus httpStatus;
     private final String message;
