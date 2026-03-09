@@ -9,7 +9,7 @@ public class MemberMapper {
 
 	public MemberResponseDto toResponseDto(Member member) {
 		return new MemberResponseDto(
-			member.getMemberId(),
+			member.getId(),
 			member.getEmail(),
 			member.getNickname(),
 			member.getProfileUrl()

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import Image from "next/image";
 
-type HeaderNavId = "home" | "insights" | "subscriptions" | "cards";
+type HeaderNavId = "home" | "diagnosis" | "autopsy" | "chatbot";
 
 interface MainHeaderProps {
   activeNav?: HeaderNavId;
@@ -20,7 +20,7 @@ export default function MainHeader({ activeNav = "home" }: MainHeaderProps) {
           <div className="flex items-center">
             <span className="relative inline-flex h-8 w-8 shrink-0">
               <Image
-                alt={"\uBA38\uB2C8\uB8E8\uD2F4 \uB85C\uACE0"}
+                alt="소비 프로파일러 로고"
                 className="object-contain"
                 fill
                 priority
@@ -28,7 +28,7 @@ export default function MainHeader({ activeNav = "home" }: MainHeaderProps) {
                 src="/MR_Logo.png"
               />
             </span>
-            <p className="text-[14px] font-semibold text-[#1f2738]">{"\uBA38\uB2C8\uB8E8\uD2F4"}</p>
+            <p className="text-[14px] font-semibold text-[#1f2738]">소비 프로파일러</p>
           </div>
           <nav className="hidden items-center gap-4 text-[13px] font-medium text-[#6f798b] md:flex">
             {activeNav === "home" ? (
@@ -41,22 +41,22 @@ export default function MainHeader({ activeNav = "home" }: MainHeaderProps) {
               </a>
             )}
             <a
-              className={navItemClass("insights")}
+              className={navItemClass("diagnosis")}
               href="#"
             >
-              {"\uC18C\uBE44 \uC778\uC0AC\uC774\uD2B8"}
+              체질 진단
             </a>
             <a
-              className={navItemClass("subscriptions")}
+              className={navItemClass("autopsy")}
               href="#"
             >
-              {"\uAD6C\uB3C5 \uAD00\uB9AC"}
+              소비 부검
             </a>
             <a
-              className={navItemClass("cards")}
+              className={navItemClass("chatbot")}
               href="#"
             >
-              {"\uB0B4 \uCE74\uB4DC"}
+              AI 상담
             </a>
           </nav>
         </div>
@@ -64,13 +64,13 @@ export default function MainHeader({ activeNav = "home" }: MainHeaderProps) {
         <div className="flex items-center gap-3">
           <div className="hidden h-8 w-[280px] items-center gap-1.5 rounded-[8px] bg-[#f1f3f5] px-3 text-[12px] text-[#6b7280] lg:flex xl:w-[340px]">
             <Search aria-hidden="true" className="h-3.5 w-3.5 text-[#8a94a7]" strokeWidth={2} />
-            <span>{"\uC18C\uBE44/\uAD6C\uB3C5 \uD0A4\uC6CC\uB4DC \uAC80\uC0C9"}</span>
+            <span>소비 내역 검색</span>
           </div>
           <button
             className="rounded-lg bg-(--brand) px-3 py-1.5 text-md font-semibold text-white"
             type="button"
           >
-            {"\uB0B4 \uBD84\uC11D"}
+            내 프로필
           </button>
         </div>
       </div>
