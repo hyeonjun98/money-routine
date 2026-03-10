@@ -36,10 +36,11 @@ export default function ChatPage() {
     setSending(true);
 
     try {
-      const res = await apiClient.post('/api/v1/chat', { message: text });
+      const res = await apiClient.post('/api/v1/chat', { message: text }, { timeout: 60000 });
       const reply = res.data?.data?.reply ?? '응답을 받지 못했습니다.';
       setMessages((prev) => [...prev, { role: 'assistant', content: reply, timestamp: new Date() }]);
-    } catch {
+    } catch (err) {
+      console.error('Chat API error:', err);
       setMessages((prev) => [
         ...prev,
         {
