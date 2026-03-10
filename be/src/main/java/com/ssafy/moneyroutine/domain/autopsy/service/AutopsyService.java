@@ -238,7 +238,8 @@ public class AutopsyService {
                     item.put("merchant", t.getMerchantName());
                     item.put("amount", t.getAmount());
                     item.put("date", t.getTransactionDate().toString());
-                    item.put("category", CATEGORY_NAMES.getOrDefault(t.getCategoryId(), "기타"));
+                    item.put("category", t.getCategoryId() != null
+                            ? CATEGORY_NAMES.getOrDefault(t.getCategoryId(), "기타") : "기타");
                     return item;
                 })
                 .collect(Collectors.toList());
