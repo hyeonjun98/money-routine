@@ -11,6 +11,7 @@ import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
 import com.ssafy.moneyroutine.domain.transaction.repository.TransactionRepository;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
+import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public class AutopsyService {
     private final MemberRepository memberRepository;
     private final TransactionRepository transactionRepository;
     private final AutopsyReportRepository autopsyReportRepository;
+    private final GmsApiClient gmsApiClient;
     private final ObjectMapper objectMapper;
 
     private static final Map<String, String> CATEGORY_NAMES = Map.of(
@@ -94,10 +96,24 @@ public class AutopsyService {
                         .evidenceAnalysis(evidenceAnalysis)
                         .build());
 
-        // TODO: GMS (Gemini 2.5 Flash) 연동 — 분석 데이터를 프롬프트로 구성 후 LLM 호출
-        String caseSummary = buildCaseSummary(transactions, totalSpent, prevMonthSpent, year, month);
-        String investigationResult = buildInvestigationResult(transactions, totalSpent);
-        String verdict = buildVerdict(transactions, totalSpent, prevMonthSpent);
+        // GMS Gemini 연동 — 집계 데이터 기반 LLM 부검 분석
+        String caseSummary, investigationResult, verdict;
+        try {
+            String prompt = buildAutopsyPrompt(transactions, totalSpent, prevMonthSpent,
+                    suspectProfiles, evidenceAnalysis, year, month);
+            Map<String, Object> llmResult = gmsApiClient.callJson(prompt);
+            caseSummary = (String) llmResult.getOrDefault("caseSummary",
+                    buildCaseSummaryFallback(transactions, totalSpent, prevMonthSpent, year, month));
+            investigationResult = (String) llmResult.getOrDefault("investigationResult",
+                    buildInvestigationResultFallback(transactions, totalSpent));
+            verdict = (String) llmResult.getOrDefault("verdict",
+                    buildVerdictFallback(transactions, totalSpent, prevMonthSpent));
+        } catch (Exception e) {
+            log.warn("LLM 부검 분석 실패, 룰 기반으로 대체: {}", e.getMessage());
+            caseSummary = buildCaseSummaryFallback(transactions, totalSpent, prevMonthSpent, year, month);
+            investigationResult = buildInvestigationResultFallback(transactions, totalSpent);
+            verdict = buildVerdictFallback(transactions, totalSpent, prevMonthSpent);
+        }
 
         report.complete(caseSummary, investigationResult, verdict);
 
@@ -222,7 +238,8 @@ public class AutopsyService {
                     item.put("merchant", t.getMerchantName());
                     item.put("amount", t.getAmount());
                     item.put("date", t.getTransactionDate().toString());
-                    item.put("category", CATEGORY_NAMES.getOrDefault(t.getCategoryId(), "기타"));
+                    item.put("category", t.getCategoryId() != null
+                            ? CATEGORY_NAMES.getOrDefault(t.getCategoryId(), "기타") : "기타");
                     return item;
                 })
                 .collect(Collectors.toList());
@@ -236,11 +253,39 @@ public class AutopsyService {
         return toJson(analysis);
     }
 
-    // ---- LLM 자리 비워두기 — 임시 룰 기반 결과 ----
+    // ---- GMS 프롬프트 빌더 ----
 
-    private String buildCaseSummary(List<Transaction> transactions, long totalSpent,
+    private String buildAutopsyPrompt(List<Transaction> transactions, long totalSpent,
+                                      long prevMonthSpent, String suspectProfiles,
+                                      String evidenceAnalysis, int year, int month) {
+        String changeRateStr = "";
+        if (prevMonthSpent > 0) {
+            double rate = (double) (totalSpent - prevMonthSpent) / prevMonthSpent * 100;
+            changeRateStr = String.format("%.1f%% %s", Math.abs(rate), rate >= 0 ? "증가" : "감소");
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("당신은 소비 패턴을 포렌식 스타일로 분석하는 전문가입니다.\n");
+        sb.append(String.format("%d년 %d월의 소비 부검 데이터를 분석하고 통찰력 있는 리포트를 작성해주세요.\n\n", year, month));
+        sb.append(String.format("총 지출: %,d원 (%d건)\n", totalSpent, transactions.size()));
+        if (prevMonthSpent > 0) {
+            sb.append(String.format("전월 지출: %,d원 (전월 대비 %s)\n\n", prevMonthSpent, changeRateStr));
+        }
+        sb.append("카테고리별 지출 (용의자 프로파일):\n").append(suspectProfiles).append("\n\n");
+        sb.append("시간대·TOP 5 지출 (핵심 증거):\n").append(evidenceAnalysis).append("\n\n");
+        sb.append("반드시 아래 JSON 형식으로만 응답하세요. 다른 텍스트 없이 JSON만 반환하세요.\n");
+        sb.append("{\n");
+        sb.append("  \"caseSummary\": \"사건 개요 (2~3문장, 핵심 수치 포함, 한국어)\",\n");
+        sb.append("  \"investigationResult\": \"수사 소견 (3~4문장, 주요 특징과 위험 신호 분석, 한국어)\",\n");
+        sb.append("  \"verdict\": \"최종 판결 및 개선 방향 (2~3문장, 구체적 행동 제안 포함, 한국어)\"\n");
+        sb.append("}");
+        return sb.toString();
+    }
+
+    // ---- 룰 기반 폴백 (LLM 실패 시) ----
+
+    private String buildCaseSummaryFallback(List<Transaction> transactions, long totalSpent,
                                     long prevMonthSpent, int year, int month) {
-        // TODO: GMS LLM 연동 후 교체
         String trend = "";
         if (prevMonthSpent > 0) {
             double change = (double) (totalSpent - prevMonthSpent) / prevMonthSpent * 100;
@@ -264,8 +309,7 @@ public class AutopsyService {
                 year, month, totalSpent, transactions.size(), trend, topCat);
     }
 
-    private String buildInvestigationResult(List<Transaction> transactions, long totalSpent) {
-        // TODO: GMS LLM 연동 후 교체
+    private String buildInvestigationResultFallback(List<Transaction> transactions, long totalSpent) {
         List<String> findings = new ArrayList<>();
 
         long lateNightAmount = transactions.stream()
@@ -298,8 +342,7 @@ public class AutopsyService {
         return String.join(" | ", findings);
     }
 
-    private String buildVerdict(List<Transaction> transactions, long totalSpent, long prevMonthSpent) {
-        // TODO: GMS LLM 연동 후 교체
+    private String buildVerdictFallback(List<Transaction> transactions, long totalSpent, long prevMonthSpent) {
         if (prevMonthSpent <= 0) return "전월 데이터가 없어 비교 평가가 어렵습니다. 꾸준한 지출 기록을 유지하세요.";
 
         double changeRate = (double) (totalSpent - prevMonthSpent) / prevMonthSpent * 100;

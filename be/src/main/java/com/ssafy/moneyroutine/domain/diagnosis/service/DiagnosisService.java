@@ -14,6 +14,7 @@ import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
 import com.ssafy.moneyroutine.domain.transaction.repository.TransactionRepository;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
+import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ public class DiagnosisService {
     private final TransactionRepository transactionRepository;
     private final DiagnosisResultRepository diagnosisResultRepository;
     private final DiagnosisPatternRepository diagnosisPatternRepository;
+    private final GmsApiClient gmsApiClient;
     private final ObjectMapper objectMapper;
 
     /**
@@ -86,12 +88,24 @@ public class DiagnosisService {
                             .build()));
         }
 
-        // TODO: GMS (Gemini 2.5 Flash) 연동 — 패턴 데이터를 프롬프트로 구성 후 LLM 호출
-        // 현재는 패턴 기반 임시 결과 생성
-        String typeName = deriveTypeName(patterns);
-        String typeDescription = deriveTypeDescription(patterns);
-        String analysisSummary = buildAnalysisSummary(transactions, patterns);
-        String suggestions = buildSuggestions(patterns);
+        // GMS Gemini 연동 — 패턴 데이터 기반 LLM 분석
+        String typeName, typeDescription, analysisSummary, suggestions;
+        try {
+            String prompt = buildDiagnosisPrompt(transactions, patterns, startDate, endDate);
+            Map<String, Object> llmResult = gmsApiClient.callJson(prompt);
+            typeName = (String) llmResult.getOrDefault("typeName", deriveTypeNameFallback(patterns));
+            typeDescription = (String) llmResult.getOrDefault("typeDescription", deriveTypeDescriptionFallback(patterns));
+            analysisSummary = (String) llmResult.getOrDefault("analysisSummary", buildAnalysisSummaryFallback(transactions, patterns));
+            Object suggestionsRaw = llmResult.get("suggestions");
+            suggestions = objectMapper.writeValueAsString(
+                    suggestionsRaw != null ? suggestionsRaw : buildSuggestionsFallback(patterns));
+        } catch (Exception e) {
+            log.warn("LLM 분석 실패, 룰 기반으로 대체: {}", e.getMessage());
+            typeName = deriveTypeNameFallback(patterns);
+            typeDescription = deriveTypeDescriptionFallback(patterns);
+            analysisSummary = buildAnalysisSummaryFallback(transactions, patterns);
+            suggestions = buildSuggestionsFallback(patterns);
+        }
 
         result.complete(typeName, typeDescription, analysisSummary, suggestions);
 
@@ -304,10 +318,42 @@ public class DiagnosisService {
         return patterns;
     }
 
-    // ---- LLM 자리 비워두기 — 임시 룰 기반 결과 ----
+    // ---- GMS 프롬프트 빌더 ----
 
-    private String deriveTypeName(List<DetectedPattern> patterns) {
-        // TODO: GMS LLM 연동 후 교체
+    private String buildDiagnosisPrompt(List<Transaction> transactions, List<DetectedPattern> patterns,
+                                        LocalDate startDate, LocalDate endDate) {
+        long totalAmount = transactions.stream().mapToLong(Transaction::getAmount).sum();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("당신은 소비 데이터 분석 전문가입니다. 사용자의 소비 체질을 친절하고 통찰력 있게 진단해주세요.\n\n");
+        sb.append(String.format("분석 기간: %s ~ %s\n", startDate, endDate));
+        sb.append(String.format("총 거래 건수: %d건\n", transactions.size()));
+        sb.append(String.format("총 지출 금액: %,d원\n\n", totalAmount));
+
+        sb.append("감지된 소비 패턴:\n");
+        if (patterns.isEmpty()) {
+            sb.append("- 특이 패턴 없음\n");
+        } else {
+            for (DetectedPattern p : patterns) {
+                sb.append(String.format("- [%s] %s (위험도: %s): %s\n",
+                        p.type, p.name, p.severity, p.description));
+            }
+        }
+
+        sb.append("\n위 분석을 바탕으로 반드시 아래 JSON 형식으로만 응답하세요. 다른 텍스트 없이 JSON만 반환하세요.\n");
+        sb.append("{\n");
+        sb.append("  \"typeName\": \"소비 유형명 (예: 심야 충동 소비형, 15자 이내, 한국어)\",\n");
+        sb.append("  \"typeDescription\": \"유형 설명 (2~3문장, 사용자 친화적인 한국어)\",\n");
+        sb.append("  \"analysisSummary\": \"전체 분석 요약 (3~4문장, 구체적인 수치 포함, 한국어)\",\n");
+        sb.append("  \"suggestions\": [\"개선 제안1\", \"개선 제안2\", \"개선 제안3\"]\n");
+        sb.append("}");
+
+        return sb.toString();
+    }
+
+    // ---- 룰 기반 폴백 (LLM 실패 시) ----
+
+    private String deriveTypeNameFallback(List<DetectedPattern> patterns) {
         boolean hasLateNight = patterns.stream().anyMatch(p -> p.name.contains("심야"));
         boolean hasSmall = patterns.stream().anyMatch(p -> p.name.contains("소액"));
         boolean hasBig = patterns.stream().anyMatch(p -> p.name.contains("고액"));
@@ -320,21 +366,18 @@ public class DiagnosisService {
         return "균형 소비형";
     }
 
-    private String deriveTypeDescription(List<DetectedPattern> patterns) {
-        // TODO: GMS LLM 연동 후 교체
+    private String deriveTypeDescriptionFallback(List<DetectedPattern> patterns) {
         if (patterns.isEmpty()) return "특별한 소비 패턴이 감지되지 않았습니다.";
         return patterns.get(0).description;
     }
 
-    private String buildAnalysisSummary(List<Transaction> transactions, List<DetectedPattern> patterns) {
-        // TODO: GMS LLM 연동 후 교체
+    private String buildAnalysisSummaryFallback(List<Transaction> transactions, List<DetectedPattern> patterns) {
         long totalAmount = transactions.stream().mapToLong(Transaction::getAmount).sum();
         return String.format("분석 기간 총 %d건, 총 %,d원 지출. 주요 패턴 %d개 감지.",
                 transactions.size(), totalAmount, patterns.size());
     }
 
-    private String buildSuggestions(List<DetectedPattern> patterns) {
-        // TODO: GMS LLM 연동 후 교체
+    private String buildSuggestionsFallback(List<DetectedPattern> patterns) {
         List<String> suggestions = new ArrayList<>();
         for (DetectedPattern p : patterns) {
             if (p.name.contains("심야")) suggestions.add("심야 시간대 결제 전 '24시간 룰' 적용하기");
