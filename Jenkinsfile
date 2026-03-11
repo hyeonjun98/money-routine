@@ -27,6 +27,7 @@ pipeline {
                 ]) {
                     dir('be') {
                         sh '''
+                            chmod +x gradlew
                             docker build \
                                 --build-arg DB_PASSWORD=$DB_PASSWORD \
                                 --build-arg JWT_SECRET_KEY=$JWT_SECRET_KEY \
