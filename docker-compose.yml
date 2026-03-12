@@ -41,7 +41,13 @@ services:
       SPRING_REDIS_HOST: money-redis
       SPRING_REDIS_PORT: 6379
       SSAFY_API_BASE_URL: https://finopenapi.ssafy.io/ssafy/api/v1
+      SSAFY_API_INSTITUTION_CODE: "00100"
+      SSAFY_API_FINTECH_APP_NO: "001"
       GMS_BASE_URL: https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com/v1beta
+      GMS_MODEL: gemini-2.5-flash
+      FRONTEND_URL: https://j14c201.p.ssafy.io
+      JWT_ACCESS_TOKEN_EXPIRE_PERIOD: 43200000
+      JWT_REFRESH_TOKEN_EXPIRE_PERIOD: 1209600000
     ports:
       - "8080:8080"
     depends_on:
