@@ -89,7 +89,7 @@ pipeline {
                         echo "GMS_API_KEY=${GMS_KEY}" >> .env
                         echo "NEXT_PUBLIC_API_URL=${API_URL}" >> .env
 
-                        docker compose up -d --remove-orphans spring-api frontend
+                        docker-compose up -d --remove-orphans spring-api frontend
                     '''
                 }
             }
