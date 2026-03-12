@@ -24,7 +24,13 @@ public class CategoryInitService implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         log.debug("카테고리 초기화 시작");
 
-        JsonNode response = ssafyApiClient.getCardCategoryList();
+        JsonNode response;
+        try {
+            response = ssafyApiClient.getCardCategoryList();
+        } catch (Exception e) {
+            log.warn("카테고리 초기화 실패 (SSAFY API 호출 오류) - 앱은 정상 구동: {}", e.getMessage());
+            return;
+        }
         JsonNode recNode = response.path("REC");
 
         if (recNode.isMissingNode() || !recNode.isArray()) {
