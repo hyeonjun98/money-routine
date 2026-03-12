@@ -84,7 +84,7 @@ NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 EOF
 
                         cd $DEPLOY_DIR
-                        docker-compose up -d --remove-orphans spring-api frontend
+                        docker compose up -d --remove-orphans spring-api frontend
                     '''
                 }
             }

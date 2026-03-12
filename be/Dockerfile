@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY gradlew gradlew.bat settings.gradle build.gradle ./
 COPY gradle ./gradle
+RUN chmod +x ./gradlew
 RUN ./gradlew dependencies --no-daemon || true
 
 COPY src ./src
