@@ -38,8 +38,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://money-postgres:5432/money_db
       SPRING_DATASOURCE_USERNAME: ssafy
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      SPRING_REDIS_HOST: money-redis
-      SPRING_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_HOST: money-redis
+      SPRING_DATA_REDIS_PORT: 6379
       SSAFY_API_BASE_URL: https://finopenapi.ssafy.io/ssafy/api/v1
       SSAFY_API_INSTITUTION_CODE: "00100"
       SSAFY_API_FINTECH_APP_NO: "001"
