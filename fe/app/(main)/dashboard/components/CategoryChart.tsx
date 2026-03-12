@@ -43,7 +43,7 @@ export default function CategoryChart({ data }: Props) {
             ))}
           </Pie>
           <Tooltip
-            formatter={(value: number) => [formatCurrency(value), '소비 금액']}
+            formatter={(value: number | undefined) => [formatCurrency(value ?? 0), '소비 금액']}
             contentStyle={{ borderRadius: '8px', border: '1px solid #e5ebf4', fontSize: '12px' }}
           />
           <Legend
