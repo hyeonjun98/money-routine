@@ -48,6 +48,8 @@ services:
       FRONTEND_URL: https://j14c201.p.ssafy.io
       JWT_ACCESS_TOKEN_EXPIRE_PERIOD: 43200000
       JWT_REFRESH_TOKEN_EXPIRE_PERIOD: 1209600000
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
     ports:
       - "8080:8080"
     depends_on:
