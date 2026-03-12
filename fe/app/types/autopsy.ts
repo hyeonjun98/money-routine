@@ -7,9 +7,9 @@ export interface AutopsyReport {
   transactionCount: number;
   prevMonthSpent: number | null;
   caseSummary: string | null;
-  suspectProfiles: string; // JSON string
-  timelineData: string;   // JSON string
-  evidenceAnalysis: string; // JSON string
+  suspectProfiles: string | null; // JSON string
+  timelineData: string | null;   // JSON string
+  evidenceAnalysis: string | null; // JSON string
   investigationResult: string | null;
   verdict: string | null;
   createdAt: string;

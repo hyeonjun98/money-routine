@@ -8,7 +8,7 @@ export function formatDate(dateStr: string): string {
   return date.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' });
 }
 
-export function formatTime(timeStr: string): string {
+export function formatTime(timeStr: string | null | undefined): string {
   if (!timeStr) return '';
   const [h, m] = timeStr.split(':');
   return `${h}:${m}`;

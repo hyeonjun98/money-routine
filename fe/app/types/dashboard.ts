@@ -27,7 +27,7 @@ export interface DashboardSummary {
 export interface TransactionItem {
   id: number;
   transactionDate: string;
-  transactionTime: string;
+  transactionTime: string | null;
   merchantName: string;
   categoryId: string | null;
   amount: number;

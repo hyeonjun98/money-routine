@@ -11,9 +11,9 @@ export interface DiagnosisResult {
   id: number;
   status: 'PROCESSING' | 'COMPLETED' | 'FAILED';
   typeName: string;
-  typeDescription: string;
+  typeDescription: string | null;
   analysisSummary: string;
-  improvementSuggestions: string; // JSON string (string[])
+  improvementSuggestions: string | null; // JSON string (string[])
   dataPeriodStart: string;
   dataPeriodEnd: string;
   transactionCount: number;
