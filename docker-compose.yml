@@ -40,6 +40,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       SPRING_REDIS_HOST: money-redis
       SPRING_REDIS_PORT: 6379
+      SSAFY_API_BASE_URL: https://finopenapi.ssafy.io/ssafy/api/v1
+      GMS_BASE_URL: https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com/v1beta
     ports:
       - "8080:8080"
     depends_on:
