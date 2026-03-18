@@ -10,12 +10,10 @@ import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +26,7 @@ public class ChatService {
 
     private final MemberRepository memberRepository;
     private final TransactionRepository transactionRepository;
+    private final ChatPeriodInterpreter chatPeriodInterpreter;
     private final GmsApiClient gmsApiClient;
 
     private static final Map<String, String> CATEGORY_NAMES = Map.of(
@@ -45,37 +44,40 @@ public class ChatService {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MEMBER));
 
-        // 최근 3개월 거래내역 컨텍스트 구성
-        LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusMonths(3);
+        ChatPeriod period = chatPeriodInterpreter.resolve(request.message(), LocalDate.now());
+        LocalDate startDate = period.startDate();
+        LocalDate endDate = period.endDate();
+
         List<Transaction> transactions = transactionRepository
                 .findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
                         memberId, startDate, endDate);
 
-        log.debug("AI 상담 요청: memberId={}, 거래{}건, message={}", memberId, transactions.size(), request.message());
+        log.debug("AI chat request: memberId={}, period={}, {}~{}, txCount={}, message={}",
+                memberId, period.description(), startDate, endDate, transactions.size(), request.message());
 
-        String prompt = buildChatPrompt(member.getNickname(), transactions, startDate, endDate, request.message());
+        String prompt = buildChatPrompt(member.getNickname(), transactions, period, request.message());
         String reply = gmsApiClient.call(prompt);
 
         return ChatResponseDto.of(reply);
     }
 
     private String buildChatPrompt(String nickname, List<Transaction> transactions,
-                                   LocalDate startDate, LocalDate endDate, String userMessage) {
+                                   ChatPeriod period, String userMessage) {
         StringBuilder sb = new StringBuilder();
-        sb.append("당신은 친절하고 유능한 AI 소비 상담사입니다. ");
-        sb.append("사용자의 실제 소비 데이터를 기반으로 구체적이고 실용적인 답변을 제공합니다.\n\n");
+        sb.append("당신은 차분하고 실용적인 AI 소비 상담사입니다. ");
+        sb.append("사용자의 실제 소비 데이터를 기반으로 구체적이고 실행 가능한 답변을 제공합니다.\n\n");
 
         sb.append(String.format("[사용자 정보]\n닉네임: %s\n\n", nickname));
+        sb.append(String.format("[조회 기간]\n- 해석: %s\n- 범위: %s ~ %s\n\n",
+                period.description(), period.startDate(), period.endDate()));
 
         if (transactions.isEmpty()) {
-            sb.append("[소비 데이터]\n최근 3개월 거래 내역이 없습니다.\n\n");
+            sb.append("[소비 데이터]\n해당 기간에 조회 가능한 결제 내역이 없습니다.\n\n");
         } else {
             long totalSpent = transactions.stream().mapToLong(Transaction::getAmount).sum();
-            sb.append(String.format("[소비 데이터 요약] (%s ~ %s)\n", startDate, endDate));
+            sb.append(String.format("[소비 데이터 요약] (%s ~ %s)\n", period.startDate(), period.endDate()));
             sb.append(String.format("- 총 지출: %,d원 (%d건)\n", totalSpent, transactions.size()));
 
-            // 카테고리별 집계
             Map<String, Long> categoryAmounts = new LinkedHashMap<>();
             for (Transaction t : transactions) {
                 String cat = t.getCategoryId() != null
@@ -83,31 +85,31 @@ public class ChatService {
                         : "기타";
                 categoryAmounts.merge(cat, t.getAmount(), Long::sum);
             }
-            sb.append("- 카테고리별 지출:\n");
+            sb.append("- 카테고리별 지출\n");
             categoryAmounts.entrySet().stream()
                     .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                    .forEach(e -> sb.append(String.format("  · %s: %,d원\n", e.getKey(), e.getValue())));
+                    .forEach(e -> sb.append(String.format("  - %s: %,d원\n", e.getKey(), e.getValue())));
 
-            // TOP 5 가맹점
             Map<String, Long> merchantAmounts = new HashMap<>();
             for (Transaction t : transactions) {
                 if (t.getMerchantName() != null) {
                     merchantAmounts.merge(t.getMerchantName(), t.getAmount(), Long::sum);
                 }
             }
-            sb.append("- 많이 쓴 가맹점 TOP 5:\n");
+            sb.append("- 많이 쓴 가맹점 TOP 5\n");
             merchantAmounts.entrySet().stream()
                     .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                     .limit(5)
-                    .forEach(e -> sb.append(String.format("  · %s: %,d원\n", e.getKey(), e.getValue())));
+                    .forEach(e -> sb.append(String.format("  - %s: %,d원\n", e.getKey(), e.getValue())));
 
             sb.append("\n");
         }
 
         sb.append("[사용자 질문]\n").append(userMessage).append("\n\n");
-        sb.append("위 데이터를 참고해서 친절하고 구체적으로 답변해주세요. ");
-        sb.append("수치를 언급할 때는 반드시 실제 데이터를 사용하고, 개선 방향도 함께 제안해주세요.");
+        sb.append("반드시 위 데이터 안에서만 판단하고, 숫자는 데이터와 일치하게 설명하세요. ");
+        sb.append("행동 가능한 개선 방안을 2~3개 제안하세요.");
 
         return sb.toString();
     }
 }
+
