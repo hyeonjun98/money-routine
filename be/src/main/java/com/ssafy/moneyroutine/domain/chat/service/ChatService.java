@@ -4,16 +4,10 @@ import com.ssafy.moneyroutine.domain.chat.dto.request.ChatRequestDto;
 import com.ssafy.moneyroutine.domain.chat.dto.response.ChatResponseDto;
 import com.ssafy.moneyroutine.domain.member.entity.Member;
 import com.ssafy.moneyroutine.domain.member.repository.MemberRepository;
-import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
-import com.ssafy.moneyroutine.domain.transaction.repository.TransactionRepository;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,19 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ChatService {
 
     private final MemberRepository memberRepository;
-    private final TransactionRepository transactionRepository;
     private final ChatPeriodInterpreter chatPeriodInterpreter;
+    private final ChatPaymentContextService chatPaymentContextService;
+    private final ChatPaymentContextJsonBuilder chatPaymentContextJsonBuilder;
     private final GmsApiClient gmsApiClient;
-
-    private static final Map<String, String> CATEGORY_NAMES = Map.of(
-            "CG-9ca85f66311a23d", "생활",
-            "CG-4fa85f6455cad4a", "교통",
-            "CG-4fa85f6425ad1d3", "대형마트",
-            "CG-3fa85f6425e811e", "주유",
-            "CG-7fa85f6425bc311", "통신",
-            "CG-8fa85f6425e1123", "해외",
-            "CG-6dd85f6425ez11o", "교육/육아"
-    );
 
     @Transactional(readOnly = true)
     public ChatResponseDto chat(Long memberId, ChatRequestDto request) {
@@ -45,69 +30,50 @@ public class ChatService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MEMBER));
 
         ChatPeriod period = chatPeriodInterpreter.resolve(request.message(), LocalDate.now());
-        LocalDate startDate = period.startDate();
-        LocalDate endDate = period.endDate();
+        ChatPaymentContext context = chatPaymentContextService.build(memberId, period);
+        String contextJson = chatPaymentContextJsonBuilder.build(context);
 
-        List<Transaction> transactions = transactionRepository
-                .findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
-                        memberId, startDate, endDate);
+        log.debug("AI chat request: memberId={}, period={}, dataAvailable={}, txCount={}, message={}",
+                memberId,
+                period.description(),
+                context.dataAvailable(),
+                context.summary().totalCount(),
+                request.message());
 
-        log.debug("AI chat request: memberId={}, period={}, {}~{}, txCount={}, message={}",
-                memberId, period.description(), startDate, endDate, transactions.size(), request.message());
-
-        String prompt = buildChatPrompt(member.getNickname(), transactions, period, request.message());
+        String prompt = buildChatPrompt(member.getNickname(), period, contextJson, context.dataAvailable(),
+                request.message());
         String reply = gmsApiClient.call(prompt);
 
         return ChatResponseDto.of(reply);
     }
 
-    private String buildChatPrompt(String nickname, List<Transaction> transactions,
-                                   ChatPeriod period, String userMessage) {
+    private String buildChatPrompt(String nickname, ChatPeriod period, String paymentContextJson,
+                                   boolean dataAvailable, String userMessage) {
         StringBuilder sb = new StringBuilder();
-        sb.append("당신은 차분하고 실용적인 AI 소비 상담사입니다. ");
-        sb.append("사용자의 실제 소비 데이터를 기반으로 구체적이고 실행 가능한 답변을 제공합니다.\n\n");
+        sb.append("당신은 개인화 소비 습관 개선을 돕는 금융 상담 AI입니다.\n");
+        sb.append("응답은 반드시 제공된 PAYMENT_CONTEXT_JSON 데이터만 기반으로 작성하세요.\n");
+        sb.append("총액/월별/카테고리 등 수치는 JSON 값과 정확히 일치해야 합니다.\n\n");
 
-        sb.append(String.format("[사용자 정보]\n닉네임: %s\n\n", nickname));
-        sb.append(String.format("[조회 기간]\n- 해석: %s\n- 범위: %s ~ %s\n\n",
-                period.description(), period.startDate(), period.endDate()));
+        sb.append("[사용자 정보]\n");
+        sb.append("- nickname: ").append(nickname).append('\n');
+        sb.append('\n');
 
-        if (transactions.isEmpty()) {
-            sb.append("[소비 데이터]\n해당 기간에 조회 가능한 결제 내역이 없습니다.\n\n");
-        } else {
-            long totalSpent = transactions.stream().mapToLong(Transaction::getAmount).sum();
-            sb.append(String.format("[소비 데이터 요약] (%s ~ %s)\n", period.startDate(), period.endDate()));
-            sb.append(String.format("- 총 지출: %,d원 (%d건)\n", totalSpent, transactions.size()));
+        sb.append("[해석된 기간]\n");
+        sb.append("- interpretation: ").append(period.description()).append('\n');
+        sb.append("- startDate: ").append(period.startDate()).append('\n');
+        sb.append("- endDate: ").append(period.endDate()).append('\n');
+        sb.append('\n');
 
-            Map<String, Long> categoryAmounts = new LinkedHashMap<>();
-            for (Transaction t : transactions) {
-                String cat = t.getCategoryId() != null
-                        ? CATEGORY_NAMES.getOrDefault(t.getCategoryId(), "기타")
-                        : "기타";
-                categoryAmounts.merge(cat, t.getAmount(), Long::sum);
-            }
-            sb.append("- 카테고리별 지출\n");
-            categoryAmounts.entrySet().stream()
-                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                    .forEach(e -> sb.append(String.format("  - %s: %,d원\n", e.getKey(), e.getValue())));
+        sb.append("[PAYMENT_CONTEXT_JSON]\n");
+        sb.append(paymentContextJson).append('\n').append('\n');
 
-            Map<String, Long> merchantAmounts = new HashMap<>();
-            for (Transaction t : transactions) {
-                if (t.getMerchantName() != null) {
-                    merchantAmounts.merge(t.getMerchantName(), t.getAmount(), Long::sum);
-                }
-            }
-            sb.append("- 많이 쓴 가맹점 TOP 5\n");
-            merchantAmounts.entrySet().stream()
-                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                    .limit(5)
-                    .forEach(e -> sb.append(String.format("  - %s: %,d원\n", e.getKey(), e.getValue())));
-
-            sb.append("\n");
+        if (!dataAvailable) {
+            sb.append("중요: 해당 기간에는 조회 가능한 결제 데이터가 없습니다. ");
+            sb.append("분석 시도 대신 조회 불가 안내를 명확히 답변하세요.\n\n");
         }
 
-        sb.append("[사용자 질문]\n").append(userMessage).append("\n\n");
-        sb.append("반드시 위 데이터 안에서만 판단하고, 숫자는 데이터와 일치하게 설명하세요. ");
-        sb.append("행동 가능한 개선 방안을 2~3개 제안하세요.");
+        sb.append("[사용자 질문]\n");
+        sb.append(userMessage).append('\n');
 
         return sb.toString();
     }
