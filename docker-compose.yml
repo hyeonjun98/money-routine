@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: money-postgres
+    environment:
+      POSTGRES_USER: ssafy
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: money_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - money-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:alpine
+    container_name: money-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - money-network
+    restart: unless-stopped
+
+  spring-api:
+    image: backend-image:latest
+    container_name: money-spring
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SSAFY_API_KEY: ${SSAFY_API_KEY}
+      GMS_API_KEY: ${GMS_API_KEY}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://money-postgres:5432/money_db
+      SPRING_DATASOURCE_USERNAME: ssafy
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_REDIS_HOST: money-redis
+      SPRING_REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - money-network
+    restart: unless-stopped
+
+  frontend:
+    image: frontend-image:latest
+    container_name: money-frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - spring-api
+    networks:
+      - money-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  money-network:
+    driver: bridge
