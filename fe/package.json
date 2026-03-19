@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node test/run-jest.cjs",
+    "test:watch": "node test/run-jest.cjs --watch"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.21",
@@ -22,11 +24,14 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/jest": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "jest": "^30.3.0",
+    "jest-environment-jsdom": "^30.3.0",
     "msw": "^2.12.10",
     "tailwindcss": "^4",
     "typescript": "^5"

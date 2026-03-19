@@ -25,6 +25,11 @@ export default function CategoryChart({ data }: Props) {
     percent: item.percent,
   }));
 
+  const formatTooltipValue = (value: number | string | undefined) => {
+    const amount = typeof value === 'number' ? value : Number(value ?? 0);
+    return [formatCurrency(Number.isFinite(amount) ? amount : 0), '소비 금액'];
+  };
+
   return (
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
@@ -43,7 +48,7 @@ export default function CategoryChart({ data }: Props) {
             ))}
           </Pie>
           <Tooltip
-            formatter={(value: number) => [formatCurrency(value), '소비 금액']}
+            formatter={formatTooltipValue}
             contentStyle={{ borderRadius: '8px', border: '1px solid #e5ebf4', fontSize: '12px' }}
           />
           <Legend
