@@ -25,6 +25,11 @@ export default function TrendChart({ trends }: Props) {
     count: t.transactionCount,
   }));
 
+  const formatTooltipValue = (value: number | string | undefined) => {
+    const amount = typeof value === 'number' ? value : Number(value ?? 0);
+    return [formatCurrency(Number.isFinite(amount) ? amount : 0), '소비 금액'];
+  };
+
   return (
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
@@ -43,7 +48,7 @@ export default function TrendChart({ trends }: Props) {
             tickFormatter={(v) => formatCurrencyShort(v).replace('원', '')}
           />
           <Tooltip
-            formatter={(value: number) => [formatCurrency(value), '소비 금액']}
+            formatter={formatTooltipValue}
             contentStyle={{ borderRadius: '8px', border: '1px solid #e5ebf4', fontSize: '12px' }}
           />
           <Bar dataKey="amount" fill="#3182f6" radius={[4, 4, 0, 0]} />
