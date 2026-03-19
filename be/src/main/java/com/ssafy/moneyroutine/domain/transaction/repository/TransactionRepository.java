@@ -1,6 +1,7 @@
 package com.ssafy.moneyroutine.domain.transaction.repository;
 
 import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
+import com.ssafy.moneyroutine.domain.transaction.entity.SourceType;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -15,6 +16,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
         Long memberId, LocalDate startDate, LocalDate endDate);
+
+    List<Transaction> findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
+        Long memberId, SourceType sourceType, LocalDate startDate, LocalDate endDate);
 
     @Query("SELECT t FROM Transaction t WHERE t.member.id = :memberId " +
            "AND EXTRACT(YEAR FROM t.transactionDate) = :year " +
