@@ -63,7 +63,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-[var(--text-main)]">소비 대시보드</h1>
-          <p className="text-sm text-[var(--text-sub)]">{formatYearMonth(month)} 소비 현황</p>
+          <p className="text-sm text-[var(--text-sub)]">{formatYearMonth(month)} 소비 현황입니다.</p>
         </div>
         <div className="flex items-center gap-3">
           <MonthSelector month={month} onChange={handleMonthChange} />
