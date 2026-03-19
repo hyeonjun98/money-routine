@@ -7,14 +7,15 @@ import { useAuthStore } from '@/app/store/authStore';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isLoggedIn } = useAuthStore();
+  const { isLoggedIn, _hasHydrated } = useAuthStore();
 
   useEffect(() => {
-    if (!isLoggedIn) {
+    if (_hasHydrated && !isLoggedIn) {
       router.replace('/');
     }
-  }, [isLoggedIn, router]);
+  }, [_hasHydrated, isLoggedIn, router]);
 
+  if (!_hasHydrated) return null;
   if (!isLoggedIn) return null;
 
   return (

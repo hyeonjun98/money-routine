@@ -8,8 +8,10 @@ interface AuthState {
   accessToken: string | null;
   member: MemberInfo | null;
   isLoggedIn: boolean;
+  _hasHydrated: boolean;
   setAuth: (token: string, member: MemberInfo) => void;
   clearAuth: () => void;
+  setHasHydrated: (value: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -18,6 +20,7 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       member: null,
       isLoggedIn: false,
+      _hasHydrated: false,
 
       setAuth: (token, member) => {
         localStorage.setItem('accessToken', token);
@@ -28,6 +31,8 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem('accessToken');
         set({ accessToken: null, member: null, isLoggedIn: false });
       },
+
+      setHasHydrated: (value) => set({ _hasHydrated: value }),
     }),
     {
       name: 'auth-storage',
@@ -36,6 +41,9 @@ export const useAuthStore = create<AuthState>()(
         member: state.member,
         isLoggedIn: state.isLoggedIn,
       }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
   )
 );
