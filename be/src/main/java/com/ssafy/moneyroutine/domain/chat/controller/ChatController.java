@@ -35,10 +35,10 @@ public class ChatController {
     }
 }
 
-try {
-    ChatResponseDto response = chatService.chat(userDetails.getMemberId(), request);
-    return ResponseEntity.ok(ApiResponse.success(response));
-} catch (Exception e) {
-    return ResponseEntity.internalServerError()
-            .body(ApiResponse.fail("AI 응답 생성 실패"));
-}
+//try {
+//    ChatResponseDto response = chatService.chat(userDetails.getMemberId(), request);
+//    return ResponseEntity.ok(ApiResponse.success(response));
+//} catch (Exception e) {
+//    return ResponseEntity.internalServerError()
+//            .body(ApiResponse.fail("AI 응답 생성 실패"));
+//}
