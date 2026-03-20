@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,7 +60,8 @@ class ChatServiceTest {
                     List.of(new ChatAnalysisResult.TrendPoint("2026-02-10", 50_000L, 1))
             ),
             List.of(new ChatAnalysisResult.CategorySpending("CG-9ca85f66311a23d", "Living", 50_000L, 1, 100.0)),
-            new ChatAnalysisResult.CategorySpending("CG-9ca85f66311a23d", "Living", 50_000L, 1, 100.0)
+            new ChatAnalysisResult.CategorySpending("CG-9ca85f66311a23d", "Living", 50_000L, 1, 100.0),
+            List.of()
     );
 
     private static final ChatPaymentContext CONTEXT_WITH_DATA = new ChatPaymentContext(
@@ -179,5 +182,33 @@ class ChatServiceTest {
         assertThat(capturedPrompt[0]).contains("PAYMENT_CONTEXT_JSON");
         assertThat(capturedPrompt[0]).contains("\"dataAvailable\":true");
         assertThat(capturedPrompt[0]).contains("hello");
+    }
+
+    @Test
+    @DisplayName("limits requested period to recent six months before building chat context")
+    void chat_limitsPeriodToRecentSixMonths() {
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+
+        LocalDate today = LocalDate.now();
+        ChatPeriod outOfRangePeriod = new ChatPeriod(
+                today.minusYears(2),
+                today.minusYears(2).plusMonths(1),
+                "2024-01 ~ 2024-02");
+
+        given(chatPeriodInterpreter.resolve(anyString(), any(LocalDate.class))).willReturn(outOfRangePeriod);
+        given(chatPaymentContextService.build(anyLong(), any(ChatPeriod.class))).willReturn(EMPTY_CONTEXT);
+        given(chatPaymentContextJsonBuilder.build(any(ChatPaymentContext.class)))
+                .willReturn("{\"dataAvailable\":false,\"summary\":{\"totalCount\":0}}");
+        given(gmsApiClient.call(anyString())).willReturn("No payment data in the selected period.");
+
+        chatService.chat(1L, new ChatRequestDto("2024년 1월 소비 분석해줘"));
+
+        ArgumentCaptor<ChatPeriod> periodCaptor = ArgumentCaptor.forClass(ChatPeriod.class);
+        verify(chatPaymentContextService).build(eq(1L), periodCaptor.capture());
+
+        ChatPeriod limitedPeriod = periodCaptor.getValue();
+        assertThat(limitedPeriod.startDate()).isEqualTo(today.minusMonths(6));
+        assertThat(limitedPeriod.endDate()).isEqualTo(today);
+        assertThat(limitedPeriod.description()).contains("최근 6개월");
     }
 }

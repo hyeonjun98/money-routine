@@ -8,7 +8,8 @@ public record ChatAnalysisResult(
         List<MonthlySpending> monthlyTotals,
         Trend trend,
         List<CategorySpending> categories,
-        CategorySpending topCategory
+        CategorySpending topCategory,
+        List<AnomalyPattern> anomalies
 ) {
 
     public static ChatAnalysisResult empty() {
@@ -18,7 +19,20 @@ public record ChatAnalysisResult(
                 List.of(),
                 new Trend(List.of(), List.of(), List.of()),
                 List.of(),
-                null
+                null,
+                List.of()
+        );
+    }
+
+    public ChatAnalysisResult withAnomalies(List<AnomalyPattern> anomalies) {
+        return new ChatAnalysisResult(
+                totalPaymentAmount,
+                totalPaymentCount,
+                monthlyTotals,
+                trend,
+                categories,
+                topCategory,
+                anomalies == null ? List.of() : anomalies
         );
     }
 
@@ -51,5 +65,12 @@ public record ChatAnalysisResult(
             double percent
     ) {
     }
-}
 
+    public record AnomalyPattern(
+            String type,
+            String title,
+            String description,
+            String severity
+    ) {
+    }
+}

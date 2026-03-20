@@ -3,6 +3,7 @@ package com.ssafy.moneyroutine.domain.chat.service;
 import com.ssafy.moneyroutine.domain.transaction.entity.SourceType;
 import com.ssafy.moneyroutine.domain.transaction.entity.Transaction;
 import com.ssafy.moneyroutine.domain.transaction.repository.TransactionRepository;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ public class ChatPaymentContextService {
     private final TransactionRepository transactionRepository;
     private final ChatCategoryNameResolver categoryNameResolver;
     private final ChatAnalysisEngine chatAnalysisEngine;
+    private final ChatAnomalyDetectionEngine chatAnomalyDetectionEngine;
 
     @Transactional(readOnly = true)
     public ChatPaymentContext build(Long memberId, ChatPeriod period) {
@@ -34,14 +36,29 @@ public class ChatPaymentContextService {
 
         ChatAnalysisResult analysis = chatAnalysisEngine.analyze(normalized);
 
-        List<ChatPaymentContext.MonthlyTotal> byMonth = analysis.monthlyTotals().stream()
+        ChatPeriod previousPeriod = toPreviousSameLengthPeriod(period);
+        List<ChatPaymentContext.PaymentTransaction> previousNormalized = transactionRepository
+                .findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
+                        memberId,
+                        SourceType.CARD,
+                        previousPeriod.startDate(),
+                        previousPeriod.endDate())
+                .stream()
+                .map(this::toPaymentTransaction)
+                .toList();
+
+        List<ChatAnalysisResult.AnomalyPattern> anomalies =
+                chatAnomalyDetectionEngine.detect(normalized, previousNormalized, analysis);
+        ChatAnalysisResult analysisWithAnomalies = analysis.withAnomalies(anomalies);
+
+        List<ChatPaymentContext.MonthlyTotal> byMonth = analysisWithAnomalies.monthlyTotals().stream()
                 .map(month -> new ChatPaymentContext.MonthlyTotal(
                         month.month(),
                         month.amount(),
                         month.count()))
                 .toList();
 
-        List<ChatPaymentContext.CategoryTotal> byCategory = analysis.categories().stream()
+        List<ChatPaymentContext.CategoryTotal> byCategory = analysisWithAnomalies.categories().stream()
                 .map(category -> new ChatPaymentContext.CategoryTotal(
                         category.categoryId(),
                         category.categoryName(),
@@ -51,8 +68,8 @@ public class ChatPaymentContextService {
                 .toList();
 
         ChatPaymentContext.Summary summary = new ChatPaymentContext.Summary(
-                analysis.totalPaymentAmount(),
-                analysis.totalPaymentCount(),
+                analysisWithAnomalies.totalPaymentAmount(),
+                analysisWithAnomalies.totalPaymentCount(),
                 byMonth,
                 byCategory
         );
@@ -62,7 +79,17 @@ public class ChatPaymentContextService {
                 true,
                 normalized,
                 summary,
-                analysis
+                analysisWithAnomalies
+        );
+    }
+
+    private ChatPeriod toPreviousSameLengthPeriod(ChatPeriod period) {
+        long days = ChronoUnit.DAYS.between(period.startDate(), period.endDate()) + 1;
+        long normalizedDays = Math.max(1L, days);
+        return new ChatPeriod(
+                period.startDate().minusDays(normalizedDays),
+                period.startDate().minusDays(1),
+                "직전 동기간"
         );
     }
 

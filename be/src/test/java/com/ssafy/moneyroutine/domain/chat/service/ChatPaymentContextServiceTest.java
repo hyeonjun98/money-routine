@@ -33,6 +33,8 @@ class ChatPaymentContextServiceTest {
     private ChatCategoryNameResolver categoryNameResolver;
     @Spy
     private ChatAnalysisEngine chatAnalysisEngine = new ChatAnalysisEngine();
+    @Spy
+    private ChatAnomalyDetectionEngine chatAnomalyDetectionEngine = new ChatAnomalyDetectionEngine();
 
     private Member member;
     private ChatPeriod period;
@@ -174,6 +176,7 @@ class ChatPaymentContextServiceTest {
         assertThat(context.analysis().topCategory()).isNotNull();
         assertThat(context.analysis().topCategory().categoryName()).isEqualTo("LargeMart");
         assertThat(context.analysis().topCategory().amount()).isEqualTo(100_000L);
+        assertThat(context.analysis().anomalies()).isEmpty();
     }
 
     @Test
