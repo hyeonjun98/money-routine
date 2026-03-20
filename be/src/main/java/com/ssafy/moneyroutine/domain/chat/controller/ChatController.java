@@ -34,6 +34,7 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }
+<<<<<<< Updated upstream
 
 //try {
 //    ChatResponseDto response = chatService.chat(userDetails.getMemberId(), request);
@@ -42,3 +43,5 @@ public class ChatController {
 //    return ResponseEntity.internalServerError()
 //            .body(ApiResponse.fail("AI 응답 생성 실패"));
 //}
+=======
+>>>>>>> Stashed changes

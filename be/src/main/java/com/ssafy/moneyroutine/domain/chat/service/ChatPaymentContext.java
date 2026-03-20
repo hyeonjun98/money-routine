@@ -8,7 +8,8 @@ public record ChatPaymentContext(
         PeriodInfo period,
         boolean dataAvailable,
         List<PaymentTransaction> transactions,
-        Summary summary
+        Summary summary,
+        ChatAnalysisResult analysis
 ) {
 
     public static ChatPaymentContext empty(ChatPeriod period) {
@@ -16,7 +17,8 @@ public record ChatPaymentContext(
                 new PeriodInfo(period.description(), period.startDate(), period.endDate()),
                 false,
                 List.of(),
-                new Summary(0L, 0, List.of(), List.of())
+                new Summary(0L, 0, List.of(), List.of()),
+                ChatAnalysisResult.empty()
         );
     }
 
