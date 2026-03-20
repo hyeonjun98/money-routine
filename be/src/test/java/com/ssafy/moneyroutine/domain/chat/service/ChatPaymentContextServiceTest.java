@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +31,10 @@ class ChatPaymentContextServiceTest {
     private TransactionRepository transactionRepository;
     @Mock
     private ChatCategoryNameResolver categoryNameResolver;
+    @Spy
+    private ChatAnalysisEngine chatAnalysisEngine = new ChatAnalysisEngine();
+    @Spy
+    private ChatAnomalyDetectionEngine chatAnomalyDetectionEngine = new ChatAnomalyDetectionEngine();
 
     private Member member;
     private ChatPeriod period;
@@ -41,11 +46,11 @@ class ChatPaymentContextServiceTest {
                 .password("pw")
                 .nickname("tester")
                 .build();
-        period = new ChatPeriod(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31), "최근 3개월");
+        period = new ChatPeriod(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31), "recent 3 months");
     }
 
     @Test
-    @DisplayName("결제 데이터가 없으면 빈 컨텍스트 반환")
+    @DisplayName("returns empty context when no payment exists in period")
     void build_emptyContext_whenNoPaymentData() {
         given(transactionRepository
                 .findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
@@ -58,10 +63,11 @@ class ChatPaymentContextServiceTest {
         assertThat(context.transactions()).isEmpty();
         assertThat(context.summary().totalAmount()).isZero();
         assertThat(context.summary().totalCount()).isZero();
+        assertThat(context.analysis()).isEqualTo(ChatAnalysisResult.empty());
     }
 
     @Test
-    @DisplayName("지정 기간 결제 데이터가 JSON 컨텍스트로 정규화된다")
+    @DisplayName("normalizes payment data and computes summary and analysis")
     void build_normalizesPaymentData() {
         Transaction tx1 = Transaction.builder()
                 .member(member)
@@ -70,9 +76,9 @@ class ChatPaymentContextServiceTest {
                 .sourceId("CARD-1")
                 .transactionDate(LocalDate.of(2026, 3, 10))
                 .transactionTime(LocalTime.of(9, 10))
-                .transactionType("결제")
+                .transactionType("PAYMENT")
                 .amount(100_000L)
-                .merchantName("마트")
+                .merchantName("Mart")
                 .categoryId("CG-4fa85f6425ad1d3")
                 .build();
 
@@ -83,9 +89,9 @@ class ChatPaymentContextServiceTest {
                 .sourceId("CARD-1")
                 .transactionDate(LocalDate.of(2026, 2, 20))
                 .transactionTime(LocalTime.of(12, 30))
-                .transactionType("결제")
+                .transactionType("PAYMENT")
                 .amount(50_000L)
-                .merchantName("주유소")
+                .merchantName("Gas")
                 .categoryId("CG-3fa85f6425e811e")
                 .build();
 
@@ -96,9 +102,9 @@ class ChatPaymentContextServiceTest {
                 .sourceId("CARD-1")
                 .transactionDate(LocalDate.of(2026, 2, 1))
                 .transactionTime(LocalTime.of(20, 0))
-                .transactionType("결제")
+                .transactionType("PAYMENT")
                 .amount(25_000L)
-                .merchantName("편의점")
+                .merchantName("Store")
                 .categoryId(null)
                 .build();
 
@@ -107,36 +113,74 @@ class ChatPaymentContextServiceTest {
                         1L, SourceType.CARD, period.startDate(), period.endDate()))
                 .willReturn(List.of(tx1, tx2, tx3));
 
-        given(categoryNameResolver.resolveName("CG-4fa85f6425ad1d3")).willReturn("대형마트");
-        given(categoryNameResolver.resolveName("CG-3fa85f6425e811e")).willReturn("주유");
-        given(categoryNameResolver.resolveName("NONE")).willReturn("기타");
+        given(categoryNameResolver.resolveName("CG-4fa85f6425ad1d3")).willReturn("LargeMart");
+        given(categoryNameResolver.resolveName("CG-3fa85f6425e811e")).willReturn("Fuel");
+        given(categoryNameResolver.resolveName("NONE")).willReturn("Etc");
 
         ChatPaymentContext context = chatPaymentContextService.build(1L, period);
 
         assertThat(context.dataAvailable()).isTrue();
         assertThat(context.transactions()).hasSize(3);
+
         assertThat(context.summary().totalAmount()).isEqualTo(175_000L);
         assertThat(context.summary().totalCount()).isEqualTo(3);
+        assertThat(context.summary().byMonth())
+                .extracting(ChatPaymentContext.MonthlyTotal::month, ChatPaymentContext.MonthlyTotal::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("2026-02", 75_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-03", 100_000L)
+                );
+        assertThat(context.summary().byCategory())
+                .extracting(ChatPaymentContext.CategoryTotal::categoryName, ChatPaymentContext.CategoryTotal::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("LargeMart", 100_000L),
+                        org.assertj.core.groups.Tuple.tuple("Fuel", 50_000L),
+                        org.assertj.core.groups.Tuple.tuple("Etc", 25_000L)
+                );
 
-        assertThat(context.summary().byMonth()).hasSize(2);
-        assertThat(context.summary().byMonth().get(0).month()).isEqualTo("2026-02");
-        assertThat(context.summary().byMonth().get(0).amount()).isEqualTo(75_000L);
-        assertThat(context.summary().byMonth().get(0).count()).isEqualTo(2);
-        assertThat(context.summary().byMonth().get(1).month()).isEqualTo("2026-03");
-        assertThat(context.summary().byMonth().get(1).amount()).isEqualTo(100_000L);
-        assertThat(context.summary().byMonth().get(1).count()).isEqualTo(1);
-
-        assertThat(context.summary().byCategory()).hasSize(3);
-        assertThat(context.summary().byCategory().get(0).categoryName()).isEqualTo("대형마트");
-        assertThat(context.summary().byCategory().get(0).amount()).isEqualTo(100_000L);
-        assertThat(context.summary().byCategory().get(1).categoryName()).isEqualTo("주유");
-        assertThat(context.summary().byCategory().get(1).amount()).isEqualTo(50_000L);
-        assertThat(context.summary().byCategory().get(2).categoryName()).isEqualTo("기타");
-        assertThat(context.summary().byCategory().get(2).amount()).isEqualTo(25_000L);
+        assertThat(context.analysis().totalPaymentAmount()).isEqualTo(175_000L);
+        assertThat(context.analysis().totalPaymentCount()).isEqualTo(3);
+        assertThat(context.analysis().monthlyTotals())
+                .extracting(ChatAnalysisResult.MonthlySpending::month, ChatAnalysisResult.MonthlySpending::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("2026-02", 75_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-03", 100_000L)
+                );
+        assertThat(context.analysis().trend().monthly())
+                .extracting(ChatAnalysisResult.TrendPoint::unit, ChatAnalysisResult.TrendPoint::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("2026-02", 75_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-03", 100_000L)
+                );
+        assertThat(context.analysis().trend().weekly())
+                .extracting(ChatAnalysisResult.TrendPoint::unit, ChatAnalysisResult.TrendPoint::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("2026-W05", 25_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-W08", 50_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-W11", 100_000L)
+                );
+        assertThat(context.analysis().trend().daily())
+                .extracting(ChatAnalysisResult.TrendPoint::unit, ChatAnalysisResult.TrendPoint::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("2026-02-01", 25_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-02-20", 50_000L),
+                        org.assertj.core.groups.Tuple.tuple("2026-03-10", 100_000L)
+                );
+        assertThat(context.analysis().categories())
+                .extracting(ChatAnalysisResult.CategorySpending::categoryName, ChatAnalysisResult.CategorySpending::amount)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("LargeMart", 100_000L),
+                        org.assertj.core.groups.Tuple.tuple("Fuel", 50_000L),
+                        org.assertj.core.groups.Tuple.tuple("Etc", 25_000L)
+                );
+        assertThat(context.analysis().topCategory()).isNotNull();
+        assertThat(context.analysis().topCategory().categoryName()).isEqualTo("LargeMart");
+        assertThat(context.analysis().topCategory().amount()).isEqualTo(100_000L);
+        assertThat(context.analysis().anomalies()).isEmpty();
     }
 
     @Test
-    @DisplayName("결제 데이터 조회는 CARD 타입만 사용한다")
+    @DisplayName("queries card-only transactions for chatbot payment context")
     void build_usesCardOnlyRepositoryQuery() {
         given(transactionRepository
                 .findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
@@ -150,4 +194,3 @@ class ChatPaymentContextServiceTest {
                         eq(1L), eq(SourceType.CARD), eq(period.startDate()), eq(period.endDate()));
     }
 }
-

@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ChatService {
 
+    private static final int MAX_CONTEXT_MONTHS = 6;
+
     private final MemberRepository memberRepository;
     private final ChatPeriodInterpreter chatPeriodInterpreter;
     private final ChatPaymentContextService chatPaymentContextService;
@@ -29,7 +31,9 @@ public class ChatService {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MEMBER));
 
-        ChatPeriod period = chatPeriodInterpreter.resolve(request.message(), LocalDate.now());
+        LocalDate today = LocalDate.now();
+        ChatPeriod resolvedPeriod = chatPeriodInterpreter.resolve(request.message(), today);
+        ChatPeriod period = limitToRecentWindow(resolvedPeriod, today);
         ChatPaymentContext context = chatPaymentContextService.build(memberId, period);
         String contextJson = chatPaymentContextJsonBuilder.build(context);
 
@@ -45,6 +49,33 @@ public class ChatService {
         String reply = gmsApiClient.call(prompt);
 
         return ChatResponseDto.of(reply);
+    }
+
+    private ChatPeriod limitToRecentWindow(ChatPeriod requestedPeriod, LocalDate today) {
+        LocalDate earliestAllowedDate = today.minusMonths(MAX_CONTEXT_MONTHS);
+        LocalDate limitedStartDate = requestedPeriod.startDate().isBefore(earliestAllowedDate)
+                ? earliestAllowedDate : requestedPeriod.startDate();
+        LocalDate limitedEndDate = requestedPeriod.endDate().isAfter(today)
+                ? today : requestedPeriod.endDate();
+
+        if (limitedStartDate.isAfter(limitedEndDate)) {
+            return new ChatPeriod(
+                    earliestAllowedDate,
+                    today,
+                    "최근 " + MAX_CONTEXT_MONTHS + "개월(조회 제한)"
+            );
+        }
+
+        if (limitedStartDate.equals(requestedPeriod.startDate())
+                && limitedEndDate.equals(requestedPeriod.endDate())) {
+            return requestedPeriod;
+        }
+
+        return new ChatPeriod(
+                limitedStartDate,
+                limitedEndDate,
+                requestedPeriod.description() + " (최근 " + MAX_CONTEXT_MONTHS + "개월 범위로 제한)"
+        );
     }
 
     private String buildChatPrompt(String nickname, ChatPeriod period, String paymentContextJson,
