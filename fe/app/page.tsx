@@ -67,7 +67,7 @@ export default function LandingPage() {
     try {
       const res = await authApi.signup({ email, password, nickname });
       setAuth(res.accessToken, { memberId: res.memberId, email: res.email, nickname: res.nickname, profileUrl: null });
-      router.push('/settings');
+      router.push('/onboarding');
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setError(axiosErr?.response?.data?.message ?? '회원가입에 실패했습니다. 이미 사용 중인 이메일일 수 있습니다.');

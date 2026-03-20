@@ -2,15 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Microscope, FileSearch, MessageCircle, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Microscope, FileSearch, MessageCircle, User, LogOut, Receipt, CalendarDays, Lightbulb } from 'lucide-react';
 import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/app/api/endpoints/auth';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: '대시보드', icon: LayoutDashboard },
+  { href: '/transactions', label: '소비 내역', icon: Receipt },
+  { href: '/calendar', label: '캘린더', icon: CalendarDays },
   { href: '/diagnosis', label: '체질 진단', icon: Microscope },
   { href: '/autopsy', label: '소비 부검', icon: FileSearch },
   { href: '/chat', label: 'AI 상담', icon: MessageCircle },
+  { href: '/insights', label: '인사이트', icon: Lightbulb },
 ];
 
 export default function Header() {
@@ -61,11 +64,11 @@ export default function Header() {
         {/* 우측 영역 */}
         <div className="flex items-center gap-2">
           <Link
-            href="/settings"
+            href="/my"
             className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-[var(--text-sub)] hover:bg-[var(--sidebar-surface)] hover:text-[var(--text-main)]"
           >
-            <Settings className="h-4 w-4" strokeWidth={1.8} />
-            <span className="hidden md:inline">{member?.nickname ?? '설정'}</span>
+            <User className="h-4 w-4" strokeWidth={1.8} />
+            <span className="hidden md:inline">{member?.nickname ?? '마이'}</span>
           </Link>
           <button
             onClick={handleLogout}
