@@ -25,6 +25,11 @@ export default function TrendChart({ trends }: Props) {
     count: t.transactionCount,
   }));
 
+  const formatTooltipValue = (value: number | string | undefined) => {
+    const amount = typeof value === 'number' ? value : Number(value ?? 0);
+    return [formatCurrency(Number.isFinite(amount) ? amount : 0), '소비 금액'];
+  };
+
   return (
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">

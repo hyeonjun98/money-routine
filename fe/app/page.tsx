@@ -29,7 +29,7 @@ const FEATURE_CARDS = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { isLoggedIn, setAuth } = useAuthStore();
+  const { isLoggedIn, _hasHydrated, setAuth } = useAuthStore();
   const [mode, setMode] = useState<Mode>('landing');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,8 +38,8 @@ export default function LandingPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isLoggedIn) router.replace('/dashboard');
-  }, [isLoggedIn, router]);
+    if (_hasHydrated && isLoggedIn) router.replace('/dashboard');
+  }, [_hasHydrated, isLoggedIn, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

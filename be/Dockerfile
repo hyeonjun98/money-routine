@@ -9,6 +9,7 @@ RUN chmod +x ./gradlew
 RUN ./gradlew dependencies --no-daemon || true
 
 COPY src ./src
+RUN chmod +x ./gradlew
 RUN ./gradlew bootJar --no-daemon -x test
 
 # Stage 2: Run
