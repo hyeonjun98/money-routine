@@ -3,6 +3,9 @@ package com.ssafy.moneyroutine.domain.chat.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPeriod;
+import com.ssafy.moneyroutine.domain.chat.service.period.ChatPeriodInterpreter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

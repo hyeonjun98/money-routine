@@ -1,4 +1,4 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.service.period;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPeriod;
 import org.springframework.stereotype.Component;
 
 @Component
