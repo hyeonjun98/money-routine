@@ -48,7 +48,7 @@ export default function TrendChart({ trends }: Props) {
             tickFormatter={(v) => formatCurrencyShort(v).replace('원', '')}
           />
           <Tooltip
-            formatter={formatTooltipValue}
+            formatter={(value: number | undefined) => [formatCurrency(value ?? 0), '소비 금액']}
             contentStyle={{ borderRadius: '8px', border: '1px solid #e5ebf4', fontSize: '12px' }}
           />
           <Bar dataKey="amount" fill="#3182f6" radius={[4, 4, 0, 0]} />

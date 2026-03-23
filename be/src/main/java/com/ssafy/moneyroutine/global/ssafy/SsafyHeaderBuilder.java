@@ -1,6 +1,7 @@
 package com.ssafy.moneyroutine.global.ssafy;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,7 @@ public class SsafyHeaderBuilder {
      * userKey 포함 헤더 생성 (사용자 API 용도 - 계좌/카드/거래내역 조회 등)
      */
     public SsafyApiHeader build(String apiName, String userKey) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         return SsafyApiHeader.builder()
                 .apiName(apiName)
                 .transmissionDate(now.format(DATE_FMT))
