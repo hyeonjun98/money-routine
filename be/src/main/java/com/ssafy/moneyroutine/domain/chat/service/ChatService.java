@@ -7,9 +7,9 @@ import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatPeriod;
 import com.ssafy.moneyroutine.domain.chat.service.intent.ChatIntentClassifier;
 import com.ssafy.moneyroutine.domain.chat.service.intent.ChatResponseStrategyRouter;
+import com.ssafy.moneyroutine.domain.chat.service.llm.ChatLlmResponseService;
 import com.ssafy.moneyroutine.domain.chat.service.payment.ChatPaymentContextService;
 import com.ssafy.moneyroutine.domain.chat.service.period.ChatPeriodInterpreter;
-import com.ssafy.moneyroutine.domain.member.entity.Member;
 import com.ssafy.moneyroutine.domain.member.repository.MemberRepository;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
@@ -31,10 +31,11 @@ public class ChatService {
     private final ChatPaymentContextService chatPaymentContextService;
     private final ChatIntentClassifier chatIntentClassifier;
     private final ChatResponseStrategyRouter chatResponseStrategyRouter;
+    private final ChatLlmResponseService chatLlmResponseService;
 
     @Transactional(readOnly = true)
     public ChatResponseDto chat(Long memberId, ChatRequestDto request) {
-        Member member = memberRepository.findById(memberId)
+        memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MEMBER));
 
         LocalDate today = LocalDate.now();
@@ -52,7 +53,17 @@ public class ChatService {
                 context.summary().totalCount(),
                 request.message());
 
-        String reply = chatResponseStrategyRouter.respond(intent, context, request.message());
+        if (!context.dataAvailable()) {
+            return ChatResponseDto.of("해당 기간 조회 불가");
+        }
+
+        String deterministicReply = chatResponseStrategyRouter.respond(intent, context, request.message());
+        String reply = chatLlmResponseService.generate(
+                intent,
+                context,
+                request.message(),
+                deterministicReply
+        );
 
         return ChatResponseDto.of(reply);
     }
@@ -84,4 +95,3 @@ public class ChatService {
         );
     }
 }
-
