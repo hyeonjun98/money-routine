@@ -1,7 +1,8 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.service.payment;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import lombok.RequiredArgsConstructor;

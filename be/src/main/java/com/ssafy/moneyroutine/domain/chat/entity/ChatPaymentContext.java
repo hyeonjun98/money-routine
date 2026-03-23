@@ -1,4 +1,4 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.entity;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

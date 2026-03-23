@@ -1,8 +1,11 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.service.detection;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
+import com.ssafy.moneyroutine.domain.chat.entity.ChatAnalysisResult;
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
 import org.springframework.stereotype.Component;
 
 @Component

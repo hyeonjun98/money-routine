@@ -1,4 +1,4 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.service.analysis;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -9,6 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
+import com.ssafy.moneyroutine.domain.chat.entity.ChatAnalysisResult;
 import org.springframework.stereotype.Component;
 
 @Component

@@ -1,4 +1,4 @@
-package com.ssafy.moneyroutine.domain.chat.service;
+package com.ssafy.moneyroutine.domain.chat.service.payment;
 
 import java.util.Map;
 import org.springframework.stereotype.Component;
