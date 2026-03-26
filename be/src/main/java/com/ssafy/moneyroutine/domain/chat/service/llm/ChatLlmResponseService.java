@@ -6,8 +6,10 @@ import com.ssafy.moneyroutine.domain.chat.service.payment.ChatPaymentContextJson
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -122,6 +124,7 @@ public class ChatLlmResponseService {
         }
 
         String text = raw.trim();
+        text = text.replace("\r\n", "\n").replace('\r', '\n');
         text = text.replace("```json", "").replace("```", "");
         text = text.replaceAll("(?m)^\\s{0,3}#{1,6}\\s*", "");
         text = text.replaceAll("(?m)^\\s*[-*+]\\s+", "");
@@ -131,9 +134,12 @@ public class ChatLlmResponseService {
         text = text.replaceAll("__(.+?)__", "$1");
         text = text.replaceAll("`(.+?)`", "$1");
         text = text.replace("*", "").replace("_", "");
-        text = text.replaceAll("[\\r\\n]+", " ");
-        text = text.replaceAll("\\s{2,}", " ");
-        return text.trim();
+
+        return Arrays.stream(text.split("\\n"))
+                .map(line -> line.replaceAll("\\s{2,}", " ").trim())
+                .filter(line -> !line.isBlank())
+                .collect(Collectors.joining("\n"))
+                .trim();
     }
 
     private boolean isNumericConsistent(String deterministicReply, String llmReply) {

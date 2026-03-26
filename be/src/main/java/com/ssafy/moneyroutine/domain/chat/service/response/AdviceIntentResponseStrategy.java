@@ -76,14 +76,17 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
 
         String tracking = buildTrackingPromise(topCategory);
 
-        return String.join(" ",
-                diagnosis,
-                evidence1,
-                evidence2,
-                evidence3,
-                actions.stream().collect(Collectors.joining(" ")),
-                tracking
-        );
+        List<String> lines = new ArrayList<>();
+        lines.add(diagnosis);
+        lines.add(evidence1);
+        lines.add(evidence2);
+        lines.add(evidence3);
+        lines.addAll(actions);
+        lines.add(tracking);
+
+        return lines.stream()
+                .filter(line -> line != null && !line.isBlank())
+                .collect(Collectors.joining("\n"));
     }
 
     private boolean containsType(List<ChatAnalysisResult.AnomalyPattern> anomalies, String type) {

@@ -107,6 +107,8 @@ class ChatAdviceIntentResponseStrategyTest {
         assertThat(reply).contains("행동2:");
         assertThat(reply).contains("행동3:");
         assertThat(reply).contains("추적:");
+        assertThat(reply).contains("\n근거1:");
+        assertThat(reply).contains("\n행동1:");
         assertThat(reply).contains("교통");
         assertThat(reply).contains("2026-01 100,000원(2건)");
         assertThat(reply).contains("2026-03 180,000원(4건)");
