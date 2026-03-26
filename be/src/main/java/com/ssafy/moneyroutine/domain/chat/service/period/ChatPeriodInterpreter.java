@@ -22,6 +22,8 @@ public class ChatPeriodInterpreter {
             Pattern.compile("(이번\\s*달|당월)");
     private static final Pattern LAST_MONTH_PATTERN =
             Pattern.compile("(지난\\s*달|저번\\s*달|전월)");
+    private static final Pattern MONTH_RANGE_PATTERN =
+            Pattern.compile("(?:(\\d{4})\\s*년\\s*)?(\\d{1,2})\\s*(?:월)?\\s*(?:~|-|부터)\\s*(\\d{1,2})\\s*월(?:\\s*까지)?");
     private static final Pattern YEAR_MONTH_KO_PATTERN =
             Pattern.compile("(?:(\\d{4})\\s*년\\s*)?(\\d{1,2})\\s*월");
     private static final Pattern YEAR_MONTH_SEP_PATTERN =
@@ -47,6 +49,11 @@ public class ChatPeriodInterpreter {
         if (LAST_MONTH_PATTERN.matcher(text).find()) {
             YearMonth ym = YearMonth.from(now).minusMonths(1);
             return new ChatPeriod(ym.atDay(1), ym.atEndOfMonth(), "지난 달");
+        }
+
+        ChatPeriod monthRangePeriod = parseMonthRangePeriod(text, now);
+        if (monthRangePeriod != null) {
+            return monthRangePeriod;
         }
 
         List<MonthToken> monthTokens = extractMonthTokens(text);
@@ -99,6 +106,41 @@ public class ChatPeriodInterpreter {
                 : formatYearMonth(start) + " ~ " + formatYearMonth(end);
 
         return new ChatPeriod(start.atDay(1), end.atEndOfMonth(), description);
+    }
+
+    private ChatPeriod parseMonthRangePeriod(String text, LocalDate now) {
+        Matcher matcher = MONTH_RANGE_PATTERN.matcher(text);
+        if (!matcher.find()) {
+            return null;
+        }
+
+        Integer explicitYear = matcher.group(1) == null ? null : Integer.parseInt(matcher.group(1));
+        int startMonth = Integer.parseInt(matcher.group(2));
+        int endMonth = Integer.parseInt(matcher.group(3));
+        if (!isValidMonth(startMonth) || !isValidMonth(endMonth)) {
+            return null;
+        }
+
+        int startYear;
+        int endYear;
+        if (explicitYear != null) {
+            startYear = explicitYear;
+            endYear = startMonth <= endMonth ? explicitYear : explicitYear + 1;
+        } else {
+            startYear = inferYear(startMonth, now);
+            endYear = inferYear(endMonth, now);
+
+            YearMonth start = YearMonth.of(startYear, startMonth);
+            YearMonth end = YearMonth.of(endYear, endMonth);
+            if (start.isAfter(end)) {
+                endYear = startYear + 1;
+            }
+        }
+
+        YearMonth startYm = YearMonth.of(startYear, startMonth);
+        YearMonth endYm = YearMonth.of(endYear, endMonth);
+        String description = formatYearMonth(startYm) + " ~ " + formatYearMonth(endYm);
+        return new ChatPeriod(startYm.atDay(1), endYm.atEndOfMonth(), description);
     }
 
     private YearMonth resolveYearMonth(MonthToken token, LocalDate now) {
