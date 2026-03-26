@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '@/app/store/authStore';
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080',
@@ -23,7 +24,7 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('accessToken');
+        useAuthStore.getState().clearAuth();
         window.location.href = '/';
       }
     }
