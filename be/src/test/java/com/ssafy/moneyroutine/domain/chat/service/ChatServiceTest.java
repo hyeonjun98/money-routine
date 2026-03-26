@@ -188,7 +188,8 @@ class ChatServiceTest {
                 ),
                 List.of(topCategory),
                 topCategory,
-                List.of()
+                List.of(),
+                new ChatAnalysisResult.PeriodComparison(30_000L, 2, 20_000L, 2, 50.0)
         );
 
         return new ChatPaymentContext(

@@ -30,14 +30,16 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
         ChatAnalysisResult analysis = input.context().analysis();
         List<ChatAnalysisResult.AnomalyPattern> anomalies = analysis.anomalies();
         List<ChatAnalysisResult.MonthlySpending> monthly = analysis.monthlyTotals();
+        ChatAnalysisResult.PeriodComparison periodComparison = analysis.periodComparison();
 
         ChatAnalysisResult.CategorySpending topCategory = analysis.topCategory();
         String topCategoryName = topCategory == null ? "확인 필요" : topCategory.categoryName();
 
-        double recentMonthChangePercent = calculateRecentMonthChangePercent(monthly);
+        double recentMonthChangePercent = calculateRecentMonthChangePercent(monthly, periodComparison);
+        String periodText = ChatResponseTextFormatter.formatPeriodDescription(context.period().description());
         String diagnosis = String.format(
                 "진단: %s 총지출은 %,d원이고 최근 월 지출은 전월 대비 %+,.1f%%입니다. 주원인 카테고리는 '%s'입니다.",
-                context.period().description(),
+                periodText,
                 analysis.totalPaymentAmount(),
                 recentMonthChangePercent,
                 topCategoryName
@@ -48,7 +50,7 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
                 : ChatResponseTextFormatter.formatMonthlyLines(monthly, Math.max(1, monthly.size()));
         String evidence1 = String.format("근거1: 기간별 금액은 %s 입니다.", monthlyLines);
 
-        String evidence2 = buildPeriodComparisonEvidence(monthly, anomalies);
+        String evidence2 = buildPeriodComparisonEvidence(monthly, anomalies, periodComparison);
 
         MerchantContribution topMerchant = findTopMerchantContribution(
                 context.transactions(),
@@ -96,9 +98,12 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
         return anomalies.stream().anyMatch(anomaly -> type.equals(anomaly.type()));
     }
 
-    private double calculateRecentMonthChangePercent(List<ChatAnalysisResult.MonthlySpending> monthly) {
+    private double calculateRecentMonthChangePercent(
+            List<ChatAnalysisResult.MonthlySpending> monthly,
+            ChatAnalysisResult.PeriodComparison periodComparison
+    ) {
         if (monthly == null || monthly.size() < 2) {
-            return 0.0;
+            return periodComparison == null ? 0.0 : periodComparison.changeRate();
         }
 
         ChatAnalysisResult.MonthlySpending previous = monthly.get(monthly.size() - 2);
@@ -112,20 +117,32 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
 
     private String buildPeriodComparisonEvidence(
             List<ChatAnalysisResult.MonthlySpending> monthly,
-            List<ChatAnalysisResult.AnomalyPattern> anomalies
+            List<ChatAnalysisResult.AnomalyPattern> anomalies,
+            ChatAnalysisResult.PeriodComparison periodComparison
     ) {
         StringBuilder evidence = new StringBuilder("근거2: ");
         if (monthly == null || monthly.size() < 2) {
-            evidence.append("전월 비교를 계산할 월 데이터가 충분하지 않습니다.");
+            if (periodComparison != null) {
+                evidence.append(String.format(
+                        "직전 동기간 %,d원(%d건) 대비 현재 %,d원(%d건), 변화율은 %+,.1f%%입니다.",
+                        periodComparison.previousAmount(),
+                        periodComparison.previousCount(),
+                        periodComparison.currentAmount(),
+                        periodComparison.currentCount(),
+                        periodComparison.changeRate()
+                ));
+            } else {
+                evidence.append("전월 비교를 계산할 월 데이터가 충분하지 않습니다.");
+            }
         } else {
             ChatAnalysisResult.MonthlySpending previous = monthly.get(monthly.size() - 2);
             ChatAnalysisResult.MonthlySpending recent = monthly.get(monthly.size() - 1);
-            double mom = calculateRecentMonthChangePercent(monthly);
+            double mom = calculateRecentMonthChangePercent(monthly, periodComparison);
             evidence.append(String.format(
                     "최근 월은 %s %,d원이고 직전 월 %s %,d원 대비 %+,.1f%%입니다.",
-                    recent.month(),
+                    ChatResponseTextFormatter.formatUnitLabel(recent.month()),
                     recent.amount(),
-                    previous.month(),
+                    ChatResponseTextFormatter.formatUnitLabel(previous.month()),
                     previous.amount(),
                     mom
             ));
@@ -217,17 +234,18 @@ public class AdviceIntentResponseStrategy implements ChatResponseStrategy {
 
     private String buildTrackingPromise(ChatAnalysisResult.CategorySpending topCategory) {
         LocalDate reviewDate = LocalDate.now().plusWeeks(2);
+        String reviewDateText = ChatResponseTextFormatter.formatUnitLabel(reviewDate.toString());
         if (topCategory == null) {
             return String.format(
                     "추적: %s에 다시 점검하고, 총지출과 상위 지출 1개 항목의 증감 여부를 기준으로 다음 계획을 조정하겠습니다.",
-                    reviewDate
+                    reviewDateText
             );
         }
 
         double targetPercent = Math.max(0.0, roundOneDecimal(topCategory.percent() - 5.0));
         return String.format(
                 "추적: %s에 다시 점검하고, '%s' 비중을 현재 %.1f%%에서 %.1f%% 이하로 낮추는 것을 1차 목표로 하겠습니다.",
-                reviewDate,
+                reviewDateText,
                 topCategory.categoryName(),
                 topCategory.percent(),
                 targetPercent

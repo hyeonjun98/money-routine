@@ -46,7 +46,8 @@ class ChatAdviceIntentResponseStrategyTest {
                                 "단건 이상치가 감지되었습니다. 최대 120,000원, 이상치 1건",
                                 "MEDIUM"
                         )
-                )
+                ),
+                new ChatAnalysisResult.PeriodComparison(430_000L, 9, 240_000L, 7, 79.2)
         );
 
         ChatPaymentContext context = new ChatPaymentContext(
@@ -110,7 +111,7 @@ class ChatAdviceIntentResponseStrategyTest {
         assertThat(reply).contains("\n근거1:");
         assertThat(reply).contains("\n행동1:");
         assertThat(reply).contains("교통");
-        assertThat(reply).contains("2026-01 100,000원(2건)");
-        assertThat(reply).contains("2026-03 180,000원(4건)");
+        assertThat(reply).contains("2026년 01월 100,000원(2건)");
+        assertThat(reply).contains("2026년 03월 180,000원(4건)");
     }
 }
