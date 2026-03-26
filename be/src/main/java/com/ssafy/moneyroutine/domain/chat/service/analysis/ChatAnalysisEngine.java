@@ -18,6 +18,14 @@ import org.springframework.stereotype.Component;
 public class ChatAnalysisEngine {
 
     public ChatAnalysisResult analyze(List<ChatPaymentContext.PaymentTransaction> transactions) {
+        return analyze(transactions, null, null);
+    }
+
+    public ChatAnalysisResult analyze(
+            List<ChatPaymentContext.PaymentTransaction> transactions,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
         if (transactions == null || transactions.isEmpty()) {
             return ChatAnalysisResult.empty();
         }
@@ -25,7 +33,7 @@ public class ChatAnalysisEngine {
         long totalAmount = 0L;
         int totalCount = transactions.size();
 
-        Map<YearMonth, AmountCounter> monthly = new TreeMap<>();
+        Map<YearMonth, AmountCounter> monthly = initializeMonthlyBuckets(startDate, endDate);
         Map<WeekKey, AmountCounter> weekly = new TreeMap<>();
         Map<LocalDate, AmountCounter> daily = new TreeMap<>();
         Map<CategoryKey, AmountCounter> category = new LinkedHashMap<>();
@@ -88,6 +96,21 @@ public class ChatAnalysisEngine {
                 topCategory,
                 List.of()
         );
+    }
+
+    private Map<YearMonth, AmountCounter> initializeMonthlyBuckets(LocalDate startDate, LocalDate endDate) {
+        Map<YearMonth, AmountCounter> buckets = new TreeMap<>();
+        if (startDate == null || endDate == null || startDate.isAfter(endDate)) {
+            return buckets;
+        }
+
+        YearMonth cursor = YearMonth.from(startDate);
+        YearMonth end = YearMonth.from(endDate);
+        while (!cursor.isAfter(end)) {
+            buckets.put(cursor, new AmountCounter());
+            cursor = cursor.plusMonths(1);
+        }
+        return buckets;
     }
 
     private ChatAnalysisResult.CategorySpending toCategorySpending(CategoryKey key, AmountCounter counter, long totalAmount) {
