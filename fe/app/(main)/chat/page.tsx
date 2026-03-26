@@ -81,7 +81,7 @@ export default function ChatPage() {
                 : <User className="h-4 w-4 text-[var(--text-sub)]" strokeWidth={1.8} />
               }
             </div>
-            <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+            <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line break-words ${
               msg.role === 'assistant'
                 ? 'bg-[var(--sidebar-surface)] text-[var(--text-main)]'
                 : 'bg-[var(--brand)] text-white'
