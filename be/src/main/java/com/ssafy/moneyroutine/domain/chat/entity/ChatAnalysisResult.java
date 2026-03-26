@@ -9,7 +9,8 @@ public record ChatAnalysisResult(
         Trend trend,
         List<CategorySpending> categories,
         CategorySpending topCategory,
-        List<AnomalyPattern> anomalies
+        List<AnomalyPattern> anomalies,
+        PeriodComparison periodComparison
 ) {
 
     public static ChatAnalysisResult empty() {
@@ -20,7 +21,8 @@ public record ChatAnalysisResult(
                 new Trend(List.of(), List.of(), List.of()),
                 List.of(),
                 null,
-                List.of()
+                List.of(),
+                null
         );
     }
 
@@ -32,7 +34,21 @@ public record ChatAnalysisResult(
                 trend,
                 categories,
                 topCategory,
-                anomalies == null ? List.of() : anomalies
+                anomalies == null ? List.of() : anomalies,
+                periodComparison
+        );
+    }
+
+    public ChatAnalysisResult withPeriodComparison(PeriodComparison periodComparison) {
+        return new ChatAnalysisResult(
+                totalPaymentAmount,
+                totalPaymentCount,
+                monthlyTotals,
+                trend,
+                categories,
+                topCategory,
+                anomalies,
+                periodComparison
         );
     }
 
@@ -71,6 +87,15 @@ public record ChatAnalysisResult(
             String title,
             String description,
             String severity
+    ) {
+    }
+
+    public record PeriodComparison(
+            long currentAmount,
+            int currentCount,
+            long previousAmount,
+            int previousCount,
+            double changeRate
     ) {
     }
 }

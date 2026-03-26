@@ -54,9 +54,13 @@ public class ChatPaymentContextService {
                 .map(this::toPaymentTransaction)
                 .toList();
 
+        ChatAnalysisResult.PeriodComparison periodComparison =
+                buildPeriodComparison(analysis, previousNormalized);
+        ChatAnalysisResult analysisWithComparison = analysis.withPeriodComparison(periodComparison);
+
         List<ChatAnalysisResult.AnomalyPattern> anomalies =
-                chatAnomalyDetectionEngine.detect(normalized, previousNormalized, analysis);
-        ChatAnalysisResult analysisWithAnomalies = analysis.withAnomalies(anomalies);
+                chatAnomalyDetectionEngine.detect(normalized, previousNormalized, analysisWithComparison);
+        ChatAnalysisResult analysisWithAnomalies = analysisWithComparison.withAnomalies(anomalies);
 
         List<ChatPaymentContext.MonthlyTotal> byMonth = analysisWithAnomalies.monthlyTotals().stream()
                 .map(month -> new ChatPaymentContext.MonthlyTotal(
@@ -139,6 +143,42 @@ public class ChatPaymentContextService {
 
         String normalizedType = txType.toLowerCase();
         return normalizedType.contains("출금") || normalizedType.contains("withdraw");
+    }
+
+    private ChatAnalysisResult.PeriodComparison buildPeriodComparison(
+            ChatAnalysisResult currentAnalysis,
+            List<ChatPaymentContext.PaymentTransaction> previousTransactions
+    ) {
+        long currentAmount = currentAnalysis.totalPaymentAmount();
+        int currentCount = currentAnalysis.totalPaymentCount();
+
+        List<ChatPaymentContext.PaymentTransaction> previous = previousTransactions == null
+                ? List.of() : previousTransactions;
+        long previousAmount = previous.stream()
+                .mapToLong(ChatPaymentContext.PaymentTransaction::amount)
+                .sum();
+        int previousCount = previous.size();
+
+        double changeRate;
+        if (previousAmount == 0L) {
+            changeRate = currentAmount == 0L ? 0.0 : 100.0;
+        } else {
+            changeRate = roundOneDecimal(
+                    ((double) (currentAmount - previousAmount) / previousAmount) * 100.0
+            );
+        }
+
+        return new ChatAnalysisResult.PeriodComparison(
+                currentAmount,
+                currentCount,
+                previousAmount,
+                previousCount,
+                changeRate
+        );
+    }
+
+    private double roundOneDecimal(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 }
 
