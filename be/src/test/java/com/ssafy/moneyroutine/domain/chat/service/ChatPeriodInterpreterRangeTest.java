@@ -31,4 +31,14 @@ class ChatPeriodInterpreterRangeTest {
         assertThat(period.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
         assertThat(period.description()).isEqualTo("2026-01 ~ 2026-03");
     }
+
+    @Test
+    @DisplayName("parses natural korean recent expression like 최근 한 달")
+    void resolve_parsesNaturalRecentOneMonth() {
+        ChatPeriod period = interpreter.resolve("최근 한 달 소비 습관 조언해줘", LocalDate.of(2026, 3, 26));
+
+        assertThat(period.startDate()).isEqualTo(LocalDate.of(2026, 2, 26));
+        assertThat(period.endDate()).isEqualTo(LocalDate.of(2026, 3, 26));
+        assertThat(period.description()).isEqualTo("최근 1개월");
+    }
 }

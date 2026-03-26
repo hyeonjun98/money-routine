@@ -15,6 +15,8 @@ import com.ssafy.moneyroutine.domain.member.repository.MemberRepository;
 import com.ssafy.moneyroutine.global.error.ErrorCode;
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,7 +59,7 @@ public class ChatService {
                     intent.confidence(),
                     message);
 
-            return ChatResponseDto.of(directReply);
+            return ChatResponseDto.of(formatForDisplay(directReply));
         }
 
         ChatPaymentContext context = chatPaymentContextService.build(memberId, period);
@@ -80,7 +82,7 @@ public class ChatService {
         // 결과 메시지를 기반으로 LLM 응답 생성
         String reply = chatLlmResponseService.generate(intent, context, message, deterministicReply);
 
-        return ChatResponseDto.of(reply);
+        return ChatResponseDto.of(formatForDisplay(reply));
     }
 
     private boolean requiresPaymentContext(ChatIntentType type) {
@@ -118,5 +120,25 @@ public class ChatService {
                 limitedEndDate,
                 requestedPeriod.description() + " (최근 " + MAX_CONTEXT_MONTHS + "개월 범위로 제한)"
         );
+    }
+
+    private String formatForDisplay(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+
+        String normalized = raw
+                .replace("\r\n", "\n")
+                .replace('\r', '\n')
+                .replaceAll("(?<=[.!?])\\s+(?=[^\\n])", "\n")
+                .replaceAll("\\n{3,}", "\n\n");
+
+        String text = Arrays.stream(normalized.split("\\n"))
+                .map(line -> line.replaceAll("\\s{2,}", " ").trim())
+                .filter(line -> !line.isBlank())
+                .collect(Collectors.joining("\n"))
+                .trim();
+
+        return text.replaceAll("\\n{3,}", "\n\n");
     }
 }
