@@ -16,8 +16,9 @@ public class ChatResponseStrategyRouter {
 
     public String respond(ChatIntent intent, ChatPaymentContext context, String userMessage) {
         // 사용자 의도 분석 결과
+        // 의도 분석 실패시 타 도메인에 대한 질문으로 가정
         ChatIntentType intentType = intent == null || intent.type() == null
-                ? ChatIntentType.ADVICE : intent.type();
+                ? ChatIntentType.OUT_OF_DOMAIN : intent.type();
 
         ChatResponseStrategy strategy = strategies.stream()
                 .filter(candidate -> candidate.supports() == intentType)
