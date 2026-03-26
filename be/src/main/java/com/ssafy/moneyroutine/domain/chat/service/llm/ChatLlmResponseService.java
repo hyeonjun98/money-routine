@@ -6,8 +6,10 @@ import com.ssafy.moneyroutine.domain.chat.service.payment.ChatPaymentContextJson
 import com.ssafy.moneyroutine.global.error.exception.BusinessException;
 import com.ssafy.moneyroutine.global.gms.GmsApiClient;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +70,17 @@ public class ChatLlmResponseService {
         String intentType = intent == null || intent.type() == null
                 ? "ADVICE" : intent.type().name();
         String safeUserMessage = userMessage == null ? "" : userMessage;
+        boolean adviceIntent = "ADVICE".equals(intentType);
+
+        String lengthRule = adviceIntent
+                ? "4) ADVICE 의도는 한국어 6~9문장으로 작성하고, '진단/근거1/근거2/근거3/행동1/행동2/행동3/추적' 흐름을 유지한다."
+                : "4) 답변은 한국어 2~4문장으로 간결하게 작성한다.";
+        String toneRule = adviceIntent
+                ? "5) ADVICE 의도는 비난형 표현을 쓰지 말고 중립적 코칭 톤으로 작성한다."
+                : "5) 데이터가 없으면 정확히 \"해당 기간 조회 불가\"만 출력한다.";
+        String noDataRule = adviceIntent
+                ? "6) 데이터가 없으면 정확히 \"해당 기간 조회 불가\"만 출력한다."
+                : "";
 
         return """
                 너는 개인화 소비 상담 챗봇의 응답 생성기다.
@@ -75,8 +88,9 @@ public class ChatLlmResponseService {
                 1) 반드시 일반 텍스트로만 답변한다. 마크다운 문법(#, *, -, 백틱, 표, 코드블록)을 사용하지 않는다.
                 2) 백엔드 확정 응답에 포함된 모든 수치(금액, 건수, 비율)는 그대로 유지한다.
                 3) 새로운 수치를 추정하거나 추가하지 않는다.
-                4) 답변은 한국어 2~4문장으로 간결하게 작성한다.
-                5) 데이터가 없으면 정확히 "해당 기간 조회 불가"만 출력한다.
+                %s
+                %s
+                %s
 
                 [사용자 질의]
                 %s
@@ -93,6 +107,9 @@ public class ChatLlmResponseService {
                 [분석 결과 JSON]
                 %s
                 """.formatted(
+                lengthRule,
+                toneRule,
+                noDataRule,
                 safeUserMessage,
                 intentType,
                 context.period().description(),
@@ -107,6 +124,7 @@ public class ChatLlmResponseService {
         }
 
         String text = raw.trim();
+        text = text.replace("\r\n", "\n").replace('\r', '\n');
         text = text.replace("```json", "").replace("```", "");
         text = text.replaceAll("(?m)^\\s{0,3}#{1,6}\\s*", "");
         text = text.replaceAll("(?m)^\\s*[-*+]\\s+", "");
@@ -116,9 +134,12 @@ public class ChatLlmResponseService {
         text = text.replaceAll("__(.+?)__", "$1");
         text = text.replaceAll("`(.+?)`", "$1");
         text = text.replace("*", "").replace("_", "");
-        text = text.replaceAll("[\\r\\n]+", " ");
-        text = text.replaceAll("\\s{2,}", " ");
-        return text.trim();
+
+        return Arrays.stream(text.split("\\n"))
+                .map(line -> line.replaceAll("\\s{2,}", " ").trim())
+                .filter(line -> !line.isBlank())
+                .collect(Collectors.joining("\n"))
+                .trim();
     }
 
     private boolean isNumericConsistent(String deterministicReply, String llmReply) {

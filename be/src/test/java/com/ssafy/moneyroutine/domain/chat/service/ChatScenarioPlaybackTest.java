@@ -10,6 +10,7 @@ import com.ssafy.moneyroutine.domain.chat.dto.request.ChatRequestDto;
 import com.ssafy.moneyroutine.domain.chat.dto.response.ChatResponseDto;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatAnalysisResult;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
+import com.ssafy.moneyroutine.domain.chat.entity.ChatPeriod;
 import com.ssafy.moneyroutine.domain.chat.service.analysis.ChatAnalysisEngine;
 import com.ssafy.moneyroutine.domain.chat.service.intent.ChatIntentClassifier;
 import com.ssafy.moneyroutine.domain.chat.service.intent.ChatResponseStrategy;
@@ -118,6 +119,30 @@ class ChatScenarioPlaybackTest {
         System.out.println("SCENARIO_REPLY: " + response.reply());
     }
 
+    @Test
+    @DisplayName("playback advice period scenarios")
+    void playback_advicePeriodScenarios() {
+        given(chatPaymentContextService.build(anyLong(), any()))
+                .willAnswer(invocation -> {
+                    ChatPeriod period = invocation.getArgument(1);
+                    System.out.println("SCENARIO_PERIOD: " + period.description()
+                            + " (" + period.startDate() + " ~ " + period.endDate() + ")");
+                    return contextForAdvicePeriod(period);
+                });
+
+        List<String> inputs = List.of(
+                "최근 3개월 소비 습관 조언해줘",
+                "최근 한 달 소비 습관 조언해줘"
+        );
+
+        for (String input : inputs) {
+            ChatResponseDto response = chatService.chat(1L, new ChatRequestDto(input));
+            assertThat(response.reply()).isNotBlank();
+            System.out.println("SCENARIO_INPUT: " + input);
+            System.out.println("SCENARIO_REPLY: " + response.reply());
+        }
+    }
+
     private Member member(Long id) {
         Member member = Member.builder()
                 .email("tester@ssafy.com")
@@ -189,6 +214,101 @@ class ChatScenarioPlaybackTest {
                         "2026-01 ~ 2026-03",
                         LocalDate.of(2026, 1, 1),
                         LocalDate.of(2026, 3, 31)
+                ),
+                true,
+                transactions,
+                new ChatPaymentContext.Summary(
+                        analysis.totalPaymentAmount(),
+                        analysis.totalPaymentCount(),
+                        monthlyTotals,
+                        categoryTotals
+                ),
+                analysis
+        );
+    }
+
+    private ChatPaymentContext contextForAdvicePeriod(ChatPeriod period) {
+        LocalDate now = LocalDate.now();
+        List<ChatPaymentContext.PaymentTransaction> seed = List.of(
+                new ChatPaymentContext.PaymentTransaction(
+                        "ADV-1",
+                        now.minusDays(4),
+                        null,
+                        120_000L,
+                        "A주유소",
+                        "C1",
+                        "교통",
+                        "CARD",
+                        "결제"
+                ),
+                new ChatPaymentContext.PaymentTransaction(
+                        "ADV-2",
+                        now.minusDays(12),
+                        null,
+                        80_000L,
+                        "마트",
+                        "C2",
+                        "생활",
+                        "CARD",
+                        "결제"
+                ),
+                new ChatPaymentContext.PaymentTransaction(
+                        "ADV-3",
+                        now.minusMonths(1).withDayOfMonth(10),
+                        null,
+                        70_000L,
+                        "택시",
+                        "C1",
+                        "교통",
+                        "CARD",
+                        "결제"
+                ),
+                new ChatPaymentContext.PaymentTransaction(
+                        "ADV-4",
+                        now.minusMonths(2).withDayOfMonth(8),
+                        null,
+                        60_000L,
+                        "식당",
+                        "C3",
+                        "외식",
+                        "CARD",
+                        "결제"
+                )
+        );
+
+        List<ChatPaymentContext.PaymentTransaction> transactions = seed.stream()
+                .filter(tx -> !tx.transactionDate().isBefore(period.startDate())
+                        && !tx.transactionDate().isAfter(period.endDate()))
+                .toList();
+
+        if (transactions.isEmpty()) {
+            return ChatPaymentContext.empty(period);
+        }
+
+        ChatAnalysisResult analysis = new ChatAnalysisEngine().analyze(
+                transactions,
+                period.startDate(),
+                period.endDate()
+        );
+
+        List<ChatPaymentContext.MonthlyTotal> monthlyTotals = analysis.monthlyTotals().stream()
+                .map(item -> new ChatPaymentContext.MonthlyTotal(item.month(), item.amount(), item.count()))
+                .toList();
+        List<ChatPaymentContext.CategoryTotal> categoryTotals = analysis.categories().stream()
+                .map(item -> new ChatPaymentContext.CategoryTotal(
+                        item.categoryId(),
+                        item.categoryName(),
+                        item.amount(),
+                        item.count(),
+                        item.percent()
+                ))
+                .toList();
+
+        return new ChatPaymentContext(
+                new ChatPaymentContext.PeriodInfo(
+                        period.description(),
+                        period.startDate(),
+                        period.endDate()
                 ),
                 true,
                 transactions,

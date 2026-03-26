@@ -27,17 +27,17 @@ public class ChatPaymentContextService {
 
     @Transactional(readOnly = true)
     public ChatPaymentContext build(Long memberId, ChatPeriod period) {
-        List<Transaction> payments = transactionRepository
-                .findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
-                        memberId, SourceType.CARD, period.startDate(), period.endDate());
-
-        if (payments.isEmpty()) {
-            return ChatPaymentContext.empty(period);
-        }
-
-        List<ChatPaymentContext.PaymentTransaction> normalized = payments.stream()
+        List<ChatPaymentContext.PaymentTransaction> normalized = transactionRepository
+                .findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
+                        memberId, period.startDate(), period.endDate())
+                .stream()
+                .filter(this::isSpendingTransaction)
                 .map(this::toPaymentTransaction)
                 .toList();
+
+        if (normalized.isEmpty()) {
+            return ChatPaymentContext.empty(period);
+        }
 
         ChatAnalysisResult analysis = chatAnalysisEngine.analyze(
                 normalized,
@@ -47,12 +47,10 @@ public class ChatPaymentContextService {
 
         ChatPeriod previousPeriod = toPreviousSameLengthPeriod(period);
         List<ChatPaymentContext.PaymentTransaction> previousNormalized = transactionRepository
-                .findAllByMemberIdAndSourceTypeAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
-                        memberId,
-                        SourceType.CARD,
-                        previousPeriod.startDate(),
-                        previousPeriod.endDate())
+                .findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
+                        memberId, previousPeriod.startDate(), previousPeriod.endDate())
                 .stream()
+                .filter(this::isSpendingTransaction)
                 .map(this::toPaymentTransaction)
                 .toList();
 
@@ -119,6 +117,28 @@ public class ChatPaymentContextService {
 
     private String normalizeCategoryId(String raw) {
         return (raw == null || raw.isBlank()) ? NONE_CATEGORY_ID : raw;
+    }
+
+    private boolean isSpendingTransaction(Transaction tx) {
+        if (tx == null || tx.getSourceType() == null) {
+            return false;
+        }
+
+        if (tx.getSourceType() == SourceType.CARD) {
+            return true;
+        }
+
+        if (tx.getSourceType() != SourceType.ACCOUNT) {
+            return false;
+        }
+
+        String txType = tx.getTransactionType();
+        if (txType == null || txType.isBlank()) {
+            return false;
+        }
+
+        String normalizedType = txType.toLowerCase();
+        return normalizedType.contains("출금") || normalizedType.contains("withdraw");
     }
 }
 
