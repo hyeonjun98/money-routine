@@ -94,7 +94,8 @@ public class ChatAnalysisEngine {
                 new ChatAnalysisResult.Trend(monthlyTrend, weeklyTrend, dailyTrend),
                 categories,
                 topCategory,
-                List.of()
+                List.of(),
+                null
         );
     }
 

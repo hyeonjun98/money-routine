@@ -128,9 +128,9 @@ class ChatTrendRangeTest {
 
         String reply = trendIntentResponseStrategy.respond(input);
 
-        assertThat(reply).contains("2026-01 10,000원(1건)");
-        assertThat(reply).contains("2026-02 0원(0건)");
-        assertThat(reply).contains("2026-03 30,000원(1건)");
+        assertThat(reply).contains("2026년 01월 10,000원(1건)");
+        assertThat(reply).contains("2026년 02월 0원(0건)");
+        assertThat(reply).contains("2026년 03월 30,000원(1건)");
     }
 
     @Test

@@ -33,11 +33,14 @@ public class MonthlyIntentResponseStrategy implements ChatResponseStrategy {
                 .max(Comparator.comparingLong(ChatAnalysisResult.MonthlySpending::amount))
                 .orElse(monthly.get(0));
 
+        String periodText = ChatResponseTextFormatter.formatPeriodDescription(context.period().description());
+        String peakMonth = ChatResponseTextFormatter.formatUnitLabel(peak.month());
+
         return String.format(
                 "%s 기간 월별 결제는 %s 입니다. 가장 지출이 큰 달은 %s(%,d원, %d건)입니다.",
-                context.period().description(),
+                periodText,
                 monthlySummary,
-                peak.month(),
+                peakMonth,
                 peak.amount(),
                 peak.count()
         );
