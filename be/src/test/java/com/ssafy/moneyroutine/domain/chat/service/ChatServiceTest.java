@@ -20,9 +20,12 @@ import com.ssafy.moneyroutine.domain.chat.service.payment.ChatPaymentContextJson
 import com.ssafy.moneyroutine.domain.chat.service.payment.ChatPaymentContextService;
 import com.ssafy.moneyroutine.domain.chat.service.period.ChatPeriodInterpreter;
 import com.ssafy.moneyroutine.domain.chat.service.response.AdviceIntentResponseStrategy;
+import com.ssafy.moneyroutine.domain.chat.service.response.BotIntroIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.chat.service.response.CategoryIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.chat.service.response.MonthlyIntentResponseStrategy;
+import com.ssafy.moneyroutine.domain.chat.service.response.OutOfDomainIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.chat.service.response.OverspendingIntentResponseStrategy;
+import com.ssafy.moneyroutine.domain.chat.service.response.SmallTalkIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.chat.service.response.TotalIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.chat.service.response.TrendIntentResponseStrategy;
 import com.ssafy.moneyroutine.domain.member.entity.Member;
@@ -59,6 +62,9 @@ class ChatServiceTest {
         ChatIntentClassifier chatIntentClassifier = new ChatIntentClassifier();
 
         List<ChatResponseStrategy> strategies = List.of(
+                new SmallTalkIntentResponseStrategy(),
+                new BotIntroIntentResponseStrategy(),
+                new OutOfDomainIntentResponseStrategy(),
                 new TotalIntentResponseStrategy(),
                 new MonthlyIntentResponseStrategy(),
                 new TrendIntentResponseStrategy(),
@@ -88,9 +94,34 @@ class ChatServiceTest {
         given(chatPaymentContextService.build(anyLong(), any()))
                 .willReturn(emptyContext());
 
-        ChatResponseDto response = chatService.chat(1L, new ChatRequestDto("show spending"));
+        ChatResponseDto response = chatService.chat(1L, new ChatRequestDto("show spending summary"));
 
         assertThat(response.reply()).isEqualTo("\uD574\uB2F9 \uAE30\uAC04 \uC870\uD68C \uBD88\uAC00");
+        verify(gmsApiClient, never()).call(any());
+    }
+
+    @Test
+    @DisplayName("handles greeting as smalltalk without payment context lookup")
+    void chat_smallTalk_skipsPaymentContextLookup() {
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member(1L)));
+
+        ChatResponseDto response = chatService.chat(1L, new ChatRequestDto("\uC548\uB155"));
+
+        assertThat(response.reply()).contains("\uC18C\uBE44 \uD328\uD134 \uBD84\uC11D \uCC57\uBD07");
+        verify(chatPaymentContextService, never()).build(anyLong(), any());
+        verify(gmsApiClient, never()).call(any());
+    }
+
+    @Test
+    @DisplayName("routes out-of-domain question to domain fallback response")
+    void chat_outOfDomain_returnsDomainFallback() {
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member(1L)));
+
+        ChatResponseDto response = chatService.chat(1L, new ChatRequestDto("\uC624\uB298 \uB0A0\uC528 \uC5B4\uB54C?"));
+
+        assertThat(response.reply()).contains("\uC18C\uBE44 \uD328\uD134 \uBD84\uC11D");
+        assertThat(response.reply()).contains("\uACB0\uC81C \uB0B4\uC5ED");
+        verify(chatPaymentContextService, never()).build(anyLong(), any());
         verify(gmsApiClient, never()).call(any());
     }
 
