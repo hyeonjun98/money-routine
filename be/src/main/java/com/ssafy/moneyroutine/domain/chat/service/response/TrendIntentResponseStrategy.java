@@ -2,6 +2,7 @@ package com.ssafy.moneyroutine.domain.chat.service.response;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.ssafy.moneyroutine.domain.chat.entity.ChatAnalysisResult;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatIntentType;
@@ -50,10 +51,12 @@ public class TrendIntentResponseStrategy implements ChatResponseStrategy {
         if (monthly.isEmpty()) {
             return "월 단위 추이 데이터가 없습니다.";
         }
+
+        String monthlyLines = formatMonthlyTrendLines(monthly, 12);
         if (monthly.size() == 1) {
             ChatAnalysisResult.TrendPoint point = monthly.get(0);
-            return String.format("월 추이는 %s 한 달 데이터만 있으며 %,d원(%d건)입니다.",
-                    point.unit(), point.amount(), point.count());
+            return String.format("월별 추이는 %s입니다. 단일 월 기준으로 %s %,d원(%d건)입니다.",
+                    monthlyLines, point.unit(), point.amount(), point.count());
         }
 
         ChatAnalysisResult.TrendPoint first = monthly.get(0);
@@ -63,12 +66,20 @@ public class TrendIntentResponseStrategy implements ChatResponseStrategy {
                 ? 0.0
                 : ((double) (last.amount() - first.amount()) / first.amount()) * 100.0;
 
-        return String.format("월 추이는 %s(%,d원)에서 %s(%,d원)로 %s했습니다. 변화율은 %.1f%%입니다.",
+        return String.format("월별 추이는 %s입니다. 전체적으로 %s(%,d원)에서 %s(%,d원)로 %s했습니다. 변화율은 %.1f%%입니다.",
+                monthlyLines,
                 first.unit(),
                 first.amount(),
                 last.unit(),
                 last.amount(),
                 direction,
                 changeRate);
+    }
+
+    private String formatMonthlyTrendLines(List<ChatAnalysisResult.TrendPoint> monthly, int limit) {
+        return monthly.stream()
+                .limit(Math.max(1, limit))
+                .map(point -> String.format("%s %,d원(%d건)", point.unit(), point.amount(), point.count()))
+                .collect(Collectors.joining(", "));
     }
 }

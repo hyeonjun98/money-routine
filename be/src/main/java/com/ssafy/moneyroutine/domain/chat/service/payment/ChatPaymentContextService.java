@@ -39,7 +39,11 @@ public class ChatPaymentContextService {
                 .map(this::toPaymentTransaction)
                 .toList();
 
-        ChatAnalysisResult analysis = chatAnalysisEngine.analyze(normalized);
+        ChatAnalysisResult analysis = chatAnalysisEngine.analyze(
+                normalized,
+                period.startDate(),
+                period.endDate()
+        );
 
         ChatPeriod previousPeriod = toPreviousSameLengthPeriod(period);
         List<ChatPaymentContext.PaymentTransaction> previousNormalized = transactionRepository
