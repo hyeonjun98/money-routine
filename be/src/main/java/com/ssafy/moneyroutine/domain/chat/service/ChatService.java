@@ -3,6 +3,7 @@ package com.ssafy.moneyroutine.domain.chat.service;
 import com.ssafy.moneyroutine.domain.chat.dto.request.ChatRequestDto;
 import com.ssafy.moneyroutine.domain.chat.dto.response.ChatResponseDto;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatIntent;
+import com.ssafy.moneyroutine.domain.chat.entity.ChatIntentType;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatPaymentContext;
 import com.ssafy.moneyroutine.domain.chat.entity.ChatPeriod;
 import com.ssafy.moneyroutine.domain.chat.service.intent.ChatIntentClassifier;
@@ -39,10 +40,27 @@ public class ChatService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_MEMBER));
 
         LocalDate today = LocalDate.now();
-        ChatPeriod resolvedPeriod = chatPeriodInterpreter.resolve(request.message(), today);
+        String message = request.message();
+        ChatIntent intent = chatIntentClassifier.classify(message);
+
+        ChatPeriod resolvedPeriod = chatPeriodInterpreter.resolve(message, today);
         ChatPeriod period = limitToRecentWindow(resolvedPeriod, today);
+
+        if (!requiresPaymentContext(intent.type())) {
+            ChatPaymentContext emptyContext = ChatPaymentContext.empty(period);
+            String directReply = chatResponseStrategyRouter.respond(intent, emptyContext, message);
+
+            log.debug("AI chat request: memberId={}, period={}, intent={}, confidence={}, dataAvailable=false, txCount=0, message={}",
+                    memberId,
+                    period.description(),
+                    intent.type(),
+                    intent.confidence(),
+                    message);
+
+            return ChatResponseDto.of(directReply);
+        }
+
         ChatPaymentContext context = chatPaymentContextService.build(memberId, period);
-        ChatIntent intent = chatIntentClassifier.classify(request.message());
 
         log.debug("AI chat request: memberId={}, period={}, intent={}, confidence={}, dataAvailable={}, txCount={}, message={}",
                 memberId,
@@ -51,21 +69,28 @@ public class ChatService {
                 intent.confidence(),
                 context.dataAvailable(),
                 context.summary().totalCount(),
-                request.message());
+                message);
 
         if (!context.dataAvailable()) {
             return ChatResponseDto.of("해당 기간 조회 불가");
         }
 
-        String deterministicReply = chatResponseStrategyRouter.respond(intent, context, request.message());
-        String reply = chatLlmResponseService.generate(
-                intent,
-                context,
-                request.message(),
-                deterministicReply
-        );
+        // 사용자 의도 분석을 통해 요구에 대응할 수 있는 결과 메시지 반환
+        String deterministicReply = chatResponseStrategyRouter.respond(intent, context, message);
+        // 결과 메시지를 기반으로 LLM 응답 생성
+        String reply = chatLlmResponseService.generate(intent, context, message, deterministicReply);
 
         return ChatResponseDto.of(reply);
+    }
+
+    private boolean requiresPaymentContext(ChatIntentType type) {
+        if (type == null) {
+            return true;
+        }
+        return switch (type) {
+            case TOTAL, MONTHLY, TREND, CATEGORY, OVERSPENDING, ADVICE -> true;
+            case SMALLTALK, BOT_INTRO, OUT_OF_DOMAIN -> false;
+        };
     }
 
     private ChatPeriod limitToRecentWindow(ChatPeriod requestedPeriod, LocalDate today) {
