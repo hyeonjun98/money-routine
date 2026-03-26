@@ -17,7 +17,9 @@ public class ChatPeriodInterpreter {
     private static final int DEFAULT_MONTHS = 3;
 
     private static final Pattern RECENT_PATTERN =
-            Pattern.compile("최근\\s*(\\d{1,2})\\s*(개월|달|주|일)");
+            Pattern.compile("최근\\s*(\\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\\s*(개월|달|주|일)");
+    private static final Pattern RECENT_SPECIAL_PATTERN =
+            Pattern.compile("최근\\s*(일주일|하루)");
     private static final Pattern THIS_MONTH_PATTERN =
             Pattern.compile("(이번\\s*달|당월)");
     private static final Pattern LAST_MONTH_PATTERN =
@@ -66,31 +68,65 @@ public class ChatPeriodInterpreter {
 
     private ChatPeriod parseRecentPeriod(String text, LocalDate now) {
         Matcher matcher = RECENT_PATTERN.matcher(text);
-        if (!matcher.find()) {
+        if (matcher.find()) {
+            int amount = parseAmountToken(matcher.group(1));
+            if (amount <= 0) {
+                return null;
+            }
+
+            String unit = matcher.group(2);
+            return switch (unit) {
+                case "개월", "달" -> new ChatPeriod(
+                        now.minusMonths(amount),
+                        now,
+                        "최근 " + amount + "개월");
+                case "주" -> new ChatPeriod(
+                        now.minusWeeks(amount),
+                        now,
+                        "최근 " + amount + "주");
+                case "일" -> new ChatPeriod(
+                        now.minusDays(amount),
+                        now,
+                        "최근 " + amount + "일");
+                default -> null;
+            };
+        }
+
+        Matcher specialMatcher = RECENT_SPECIAL_PATTERN.matcher(text);
+        if (!specialMatcher.find()) {
             return null;
         }
 
-        int amount = Integer.parseInt(matcher.group(1));
-        if (amount <= 0) {
-            return null;
-        }
-
-        String unit = matcher.group(2);
-        return switch (unit) {
-            case "개월", "달" -> new ChatPeriod(
-                    now.minusMonths(amount),
-                    now,
-                    "최근 " + amount + "개월");
-            case "주" -> new ChatPeriod(
-                    now.minusWeeks(amount),
-                    now,
-                    "최근 " + amount + "주");
-            case "일" -> new ChatPeriod(
-                    now.minusDays(amount),
-                    now,
-                    "최근 " + amount + "일");
+        String specialUnit = specialMatcher.group(1);
+        return switch (specialUnit) {
+            case "일주일" -> new ChatPeriod(now.minusWeeks(1), now, "최근 1주");
+            case "하루" -> new ChatPeriod(now.minusDays(1), now, "최근 1일");
             default -> null;
         };
+    }
+
+    private int parseAmountToken(String token) {
+        if (token == null || token.isBlank()) {
+            return -1;
+        }
+
+        try {
+            return Integer.parseInt(token);
+        } catch (NumberFormatException ignored) {
+            return switch (token) {
+                case "한" -> 1;
+                case "두" -> 2;
+                case "세" -> 3;
+                case "네" -> 4;
+                case "다섯" -> 5;
+                case "여섯" -> 6;
+                case "일곱" -> 7;
+                case "여덟" -> 8;
+                case "아홉" -> 9;
+                case "열" -> 10;
+                default -> -1;
+            };
+        }
     }
 
     private ChatPeriod parseSpecificMonths(List<MonthToken> monthTokens, LocalDate now) {
