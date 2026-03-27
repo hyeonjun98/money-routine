@@ -84,7 +84,7 @@ type Tab = 'list' | 'calendar';
 
 export default function TransactionsPage() {
   const [month, setMonth] = useState(getCurrentYearMonth());
-  const [activeTab, setActiveTab] = useState<Tab>('list');
+  const [activeTab, setActiveTab] = useState<Tab>('calendar');
 
   // 리스트 상태
   const [selectedCategory, setSelectedCategory] = useState('all');

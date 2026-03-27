@@ -141,8 +141,8 @@ function ReportDetail({ report }: { report: AutopsyReport }) {
   );
 }
 
-function ReportListItem({ report }: { report: AutopsyReport }) {
-  const [expanded, setExpanded] = useState(false);
+function ReportListItem({ report, defaultExpanded = false }: { report: AutopsyReport; defaultExpanded?: boolean }) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-white shadow-sm overflow-hidden">
@@ -221,8 +221,8 @@ export default function AutopsyPage() {
         </div>
       ) : list && list.length > 0 ? (
         <div className="space-y-3">
-          {list.map((report) => (
-            <ReportListItem key={report.id} report={report} />
+          {list.map((report, idx) => (
+            <ReportListItem key={report.id} report={report} defaultExpanded={idx === 0} />
           ))}
         </div>
       ) : (

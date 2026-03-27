@@ -57,12 +57,14 @@ export default function MyPage() {
 
   const handleLogout = async () => {
     try { await authApi.logout(); } catch { /* ignore */ }
+    queryClient.clear();
     clearAuth();
     router.push('/');
   };
 
   const handleDeleteAccount = async () => {
     try { await authApi.logout(); } catch { /* ignore */ }
+    queryClient.clear();
     clearAuth();
     router.push('/');
   };
