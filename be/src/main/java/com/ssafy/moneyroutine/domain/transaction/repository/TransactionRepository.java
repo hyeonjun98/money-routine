@@ -14,6 +14,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     boolean existsByMemberIdAndTransactionUniqueNo(Long memberId, String transactionUniqueNo);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+        "DELETE FROM Transaction t WHERE t.member.id = :memberId AND t.transactionUniqueNo LIKE 'seed-%'"
+    )
+    int deleteAllSeedTransactionsByMemberId(@Param("memberId") Long memberId);
+
     List<Transaction> findAllByMemberIdAndTransactionDateBetweenOrderByTransactionDateDescTransactionTimeDesc(
         Long memberId, LocalDate startDate, LocalDate endDate);
 

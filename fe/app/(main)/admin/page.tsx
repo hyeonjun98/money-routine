@@ -25,7 +25,7 @@ export default function AdminPage() {
   const [showDetails, setShowDetails] = useState(false);
 
   const seedMutation = useMutation({
-    mutationFn: devApi.seed,
+    mutationFn: (reset: boolean) => devApi.seed(reset),
     onSuccess: (data) => {
       setSeedResult(data);
       setSeedError(null);
@@ -41,10 +41,10 @@ export default function AdminPage() {
     },
   });
 
-  const handleSeed = () => {
+  const handleSeed = (reset = false) => {
     setSeedResult(null);
     setSeedError(null);
-    seedMutation.mutate();
+    seedMutation.mutate(reset);
   };
 
   return (
@@ -116,17 +116,30 @@ export default function AdminPage() {
           </div>
         )}
 
-        <button
-          onClick={handleSeed}
-          disabled={seedMutation.isPending}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand)] py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${seedMutation.isPending ? 'animate-spin' : ''}`}
-            strokeWidth={2}
-          />
-          {seedMutation.isPending ? '시딩 중...' : '테스트 데이터 생성'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => handleSeed(false)}
+            disabled={seedMutation.isPending}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${seedMutation.isPending ? 'animate-spin' : ''}`}
+              strokeWidth={2}
+            />
+            {seedMutation.isPending ? '시딩 중...' : '데이터 추가'}
+          </button>
+          <button
+            onClick={() => handleSeed(true)}
+            disabled={seedMutation.isPending}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${seedMutation.isPending ? 'animate-spin' : ''}`}
+              strokeWidth={2}
+            />
+            {seedMutation.isPending ? '처리 중...' : '초기화 후 재생성'}
+          </button>
+        </div>
 
         {seedResult && (
           <div className="mt-3 rounded-lg bg-green-50 p-3">
@@ -155,10 +168,10 @@ export default function AdminPage() {
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <p className="text-xs font-semibold text-amber-700">주의사항</p>
         <ul className="mt-1 space-y-0.5 text-xs text-amber-600">
-          <li>· 시딩은 몇 번 실행해도 기존 데이터가 삭제되지 않습니다 (누적)</li>
+          <li>· <strong>데이터 추가</strong>: 기존 데이터 유지하고 6개월치 추가 (중복 누적 주의)</li>
+          <li>· <strong>초기화 후 재생성</strong>: 기존 seed 데이터 삭제 후 새로 생성 (배포 서버 최초 시연 시 권장)</li>
           <li>· 계좌/카드는 이미 있으면 새로 만들지 않고 기존 것을 사용합니다</li>
-          <li>· 시딩 후 동기화 없이 대시보드에서 즉시 확인 가능합니다</li>
-          <li>· 이 페이지는 <code className="rounded bg-amber-100 px-1">/admin</code> 경로로 직접 접근해주세요</li>
+          <li>· 시딩 후 마이페이지에서 계좌/카드 연결 필요 (동기화 불필요)</li>
         </ul>
       </div>
     </div>

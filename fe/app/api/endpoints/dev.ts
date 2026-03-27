@@ -8,8 +8,8 @@ export interface SeedResponse {
 }
 
 export const devApi = {
-  seed: async (): Promise<SeedResponse> => {
-    const res = await apiClient.post('/api/v1/dev/seed');
+  seed: async (reset = false): Promise<SeedResponse> => {
+    const res = await apiClient.post(`/api/v1/dev/seed?reset=${reset}`);
     return res.data.data;
   },
 };
