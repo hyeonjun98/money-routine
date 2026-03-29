@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { LayoutDashboard, Microscope, FileSearch } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/app/api/endpoints/auth';
 import { useAuthStore } from '@/app/store/authStore';
 
@@ -29,6 +30,7 @@ const FEATURE_CARDS = [
 
 export default function LandingPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { isLoggedIn, _hasHydrated, setAuth } = useAuthStore();
   const [mode, setMode] = useState<Mode>('landing');
   const [email, setEmail] = useState('');
@@ -47,6 +49,7 @@ export default function LandingPage() {
     setLoading(true);
     try {
       const res = await authApi.login({ email, password });
+      queryClient.clear();
       setAuth(res.accessToken, { memberId: res.memberId, email: res.email, nickname: res.nickname, profileUrl: null });
       router.push('/dashboard');
     } catch {
@@ -66,6 +69,7 @@ export default function LandingPage() {
     setLoading(true);
     try {
       const res = await authApi.signup({ email, password, nickname });
+      queryClient.clear();
       setAuth(res.accessToken, { memberId: res.memberId, email: res.email, nickname: res.nickname, profileUrl: null });
       router.push('/onboarding');
     } catch (err: unknown) {
